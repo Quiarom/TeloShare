@@ -1,0 +1,277 @@
+import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { useWallet } from '@solana/wallet-adapter-react';
+import { useWalletModal } from '@solana/wallet-adapter-react-ui';
+import {
+  FileText,
+  File,
+  Image,
+  Copy,
+  Check,
+  Clock,
+  Hash,
+  Shield,
+  Inbox as InboxIcon,
+  ArrowUpRight,
+  Fingerprint,
+} from 'lucide-react';
+import Layout from '@/components/Layout';
+import LoadingState from '@/components/LoadingState';
+import ErrorMessage from '@/components/ErrorMessage';
+import EmptyState from '@/components/EmptyState';
+import { truncateHash } from '@/lib/hash';
+import { fetchInboxDrops } from '@/lib/drops';
+import type { Drop } from '@/lib/supabaseClient';
+
+const Inbox = () => {
+  const { connected, publicKey } = useWallet();
+  const { setVisible } = useWalletModal();
+  const [drops, setDrops] = useState<Drop[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!connected || !publicKey) {
+      setDrops([]);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await fetchInboxDrops(publicKey.toBase58());
+        if (!cancelled) setDrops(result);
+      } catch (err) {
+        if (!cancelled)
+          setError(err instanceof Error ? err.message : 'Failed to load inbox.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    load();
+    return () => { cancelled = true; };
+  }, [connected, publicKey]);
+
+  const handleCopy = useCallback((text: string, key: string) => {
+    navigator.clipboard.writeText(text);
+    setCopied(key);
+    setTimeout(() => setCopied(null), 2000);
+  }, []);
+
+  const getTypeIcon = (type: string) => {
+    if (type === 'image') return <Image className="h-4 w-4" />;
+    if (type === 'file') return <File className="h-4 w-4" />;
+    return <FileText className="h-4 w-4" />;
+  };
+
+  const getAccessBadge = (mode: string) => {
+    const styles: Record<string, string> = {
+      public: 'border-accent/20 bg-accent/5 text-accent',
+      wallet: 'border-primary/20 bg-primary/5 text-primary',
+      email: 'border-yellow-500/20 bg-yellow-500/5 text-yellow-500',
+    };
+    return styles[mode] || styles.public;
+  };
+
+  const getStatusBadge = (status: string) => {
+    if (status === 'opened') return 'border-accent/20 bg-accent/5 text-accent';
+    if (status === 'expired') return 'border-yellow-500/20 bg-yellow-500/5 text-yellow-500';
+    return 'border-border bg-secondary/30 text-muted-foreground';
+  };
+
+  const formatRelativeTime = (ts: string) => {
+    const seconds = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
+    if (seconds < 60) return 'just now';
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+    return `${Math.floor(seconds / 86400)}d ago`;
+  };
+
+  if (!connected) {
+    return (
+      <Layout>
+        <div className="mx-auto max-w-2xl px-4 py-24 text-center sm:px-6">
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10">
+            <Shield className="h-8 w-8 text-primary" />
+          </div>
+          <h1 className="font-display text-2xl font-bold text-foreground">
+            Connect your wallet
+          </h1>
+          <p className="mt-2 text-muted-foreground">
+            View drops sent to your wallet by connecting first.
+          </p>
+          <button
+            onClick={() => setVisible(true)}
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-primary/90"
+          >
+            Connect Wallet
+          </button>
+        </div>
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout>
+      <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+        {/* Header */}
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Inbox
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Drops sent to{' '}
+              {publicKey && (
+                <span className="font-mono">
+                  {publicKey.toBase58().slice(0, 8)}...
+                  {publicKey.toBase58().slice(-6)}
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+
+        {/* Stats bar */}
+        <div className="mb-8 grid grid-cols-3 gap-4">
+          <div className="rounded-xl border border-border/50 bg-card/40 p-4">
+            <p className="text-xs text-muted-foreground">Total Received</p>
+            <p className="mt-1 font-display text-2xl font-bold text-foreground">
+              {drops.length}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border/50 bg-card/40 p-4">
+            <p className="text-xs text-muted-foreground">Unread</p>
+            <p className="mt-1 font-display text-2xl font-bold text-foreground">
+              {drops.filter((d) => d.status === 'active').length}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border/50 bg-card/40 p-4">
+            <p className="text-xs text-muted-foreground">On-Chain Proofs</p>
+            <p className="mt-1 font-display text-2xl font-bold text-accent">
+              {drops.filter((d) => d.solana_tx).length}
+            </p>
+          </div>
+        </div>
+
+        {loading && <LoadingState message="Loading inbox..." />}
+
+        {error && !loading && (
+          <ErrorMessage
+            title="Failed to load inbox"
+            message={error}
+            showHomeLink={false}
+          />
+        )}
+
+        {!loading && !error && (
+          <div className="space-y-3">
+            {drops.length === 0 ? (
+              <EmptyState
+                message="No drops in your inbox yet."
+                actionLabel="Create a Drop"
+                actionTo="/create"
+              />
+            ) : (
+              drops.map((drop) => (
+                <div
+                  key={drop.id}
+                  className="group rounded-xl border border-border/50 bg-card/40 p-4 transition-all hover:border-border hover:bg-card/60 sm:p-5"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
+                      {getTypeIcon(drop.content_type)}
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <Link
+                            to={`/drop/${drop.id}`}
+                            className="block truncate text-sm font-medium text-foreground transition-colors hover:text-primary"
+                          >
+                            {drop.title}
+                          </Link>
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${getAccessBadge(drop.access_mode)}`}>
+                              {drop.access_mode}
+                            </span>
+                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${getStatusBadge(drop.status)}`}>
+                              {drop.status}
+                            </span>
+                            <span className="flex items-center gap-1 text-xs text-muted-foreground/60">
+                              <Clock className="h-3 w-3" />
+                              {formatRelativeTime(drop.created_at)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="hidden flex-shrink-0 items-center gap-1.5 sm:flex">
+                          <Link
+                            to={`/receipt/${drop.id}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"
+                            title="View receipt"
+                            aria-label="View receipt"
+                          >
+                            <Fingerprint className="h-3.5 w-3.5" />
+                          </Link>
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              handleCopy(`${window.location.origin}/drop/${drop.id}`, drop.id);
+                            }}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"
+                            title="Copy link"
+                            aria-label="Copy drop link"
+                          >
+                            {copied === drop.id ? (
+                              <Check className="h-3.5 w-3.5 text-accent" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                          <Link
+                            to={`/drop/${drop.id}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"
+                            title="View drop"
+                            aria-label="View drop"
+                          >
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
+                      </div>
+
+                      <div className="mt-2 flex items-center gap-2">
+                        <Hash className="h-3 w-3 text-primary/40" />
+                        <span className="font-mono text-[11px] text-primary/50">
+                          {truncateHash(drop.content_hash, 12)}
+                        </span>
+                      </div>
+
+                      {/* Sender info */}
+                      {drop.sender_wallet && (
+                        <div className="mt-1 flex items-center gap-1.5">
+                          <InboxIcon className="h-3 w-3 text-muted-foreground/40" />
+                          <span className="font-mono text-[11px] text-muted-foreground/50">
+                            from {drop.sender_wallet.slice(0, 6)}...{drop.sender_wallet.slice(-4)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    </Layout>
+  );
+};
+
+export default Inbox;

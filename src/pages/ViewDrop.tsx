@@ -1,6 +1,6 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { useWallet } from '@solana/wallet-adapter-react';
+import { useWallet, useConnection, useAnchorWallet } from '@solana/wallet-adapter-react';
 import {
   Shield,
   Copy,
@@ -23,12 +23,16 @@ import Layout from '@/components/Layout';
 import LoadingState from '@/components/LoadingState';
 import ErrorMessage from '@/components/ErrorMessage';
 import { truncateHash, computeSHA256, formatFileSize } from '@/lib/hash';
-import { fetchDrop, getDropFileUrl, downloadDropFile } from '@/lib/drops';
+import { fetchDrop, getDropFileUrl, downloadDropFile, markDropOpened } from '@/lib/drops';
+import { markOpenedOnChain } from '@/lib/anchor';
 import type { Drop } from '@/lib/supabaseClient';
 
 const ViewDrop = () => {
   const { dropId } = useParams<{ dropId: string }>();
   const { publicKey } = useWallet();
+  const { connection } = useConnection();
+  const anchorWallet = useAnchorWallet();
+  const openedCalledRef = useRef(false);
 
   const [drop, setDrop] = useState<Drop | null>(null);
   const [loading, setLoading] = useState(true);
@@ -93,6 +97,27 @@ const ViewDrop = () => {
     loadUrl();
     return () => { cancelled = true; };
   }, [drop]);
+
+  // Mark wallet-gated drop as opened when recipient views it
+  useEffect(() => {
+    if (!drop || !publicKey || openedCalledRef.current) return;
+    if (drop.access_mode !== 'wallet') return;
+    if (drop.recipient_wallet !== publicKey.toBase58()) return;
+    if (drop.status === 'opened') return;
+
+    openedCalledRef.current = true;
+    const walletAddr = publicKey.toBase58();
+
+    markDropOpened(drop.id, walletAddr).catch((err) => {
+      console.warn('markDropOpened (Supabase) failed:', err);
+    });
+
+    if (anchorWallet) {
+      markOpenedOnChain({ dropId: drop.id, connection, wallet: anchorWallet }).catch((err) => {
+        console.warn('markOpenedOnChain failed (program not deployed?):', err);
+      });
+    }
+  }, [drop, publicKey, anchorWallet, connection]);
 
   const handleDownload = useCallback(async () => {
     if (!drop?.storage_path) return;
@@ -219,19 +244,29 @@ const ViewDrop = () => {
             </p>
           </div>
 
-          {/* Copy link */}
-          <button
-            onClick={() => handleCopy(shareUrl, 'shareUrl')}
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            aria-label="Copy share link"
-          >
-            {copied === 'shareUrl' ? (
-              <Check className="h-3.5 w-3.5 text-accent" />
-            ) : (
-              <Link2 className="h-3.5 w-3.5" />
-            )}
-            Copy Link
-          </button>
+          {/* Actions */}
+          <div className="flex items-center gap-2">
+            <Link
+              to={`/receipt/${drop.id}`}
+              className="flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              aria-label="View receipt"
+            >
+              <Fingerprint className="h-3.5 w-3.5" />
+              Receipt
+            </Link>
+            <button
+              onClick={() => handleCopy(shareUrl, 'shareUrl')}
+              className="flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              aria-label="Copy share link"
+            >
+              {copied === 'shareUrl' ? (
+                <Check className="h-3.5 w-3.5 text-accent" />
+              ) : (
+                <Link2 className="h-3.5 w-3.5" />
+              )}
+              Copy Link
+            </button>
+          </div>
         </div>
 
         {/* Content card */}

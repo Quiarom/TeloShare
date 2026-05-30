@@ -201,6 +201,21 @@ export async function downloadDropFile(
   document.body.removeChild(a);
 }
 
+/** Update the solana_tx field on a drop after on-chain proof is recorded. */
+export async function updateDropSolanaTx(
+  dropId: string,
+  solanaTx: string,
+  senderWallet: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('drops')
+    .update({ solana_tx: solanaTx })
+    .eq('id', dropId)
+    .headers(getHeaders(senderWallet));
+
+  if (error) throw new Error(`Failed to update solana_tx: ${error.message}`);
+}
+
 /** Compute the expiration timestamp string from a user selection. */
 export function computeExpiresAt(
   option: 'never' | '24h' | '7d'

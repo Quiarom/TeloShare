@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
-import { useWallet } from '@solana/wallet-adapter-react';
+import { useWallet, useConnection, useAnchorWallet } from '@solana/wallet-adapter-react';
+import { PublicKey } from '@solana/web3.js';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import {
   FileText,
@@ -18,7 +19,8 @@ import {
 } from 'lucide-react';
 import Layout from '@/components/Layout';
 import { computeSHA256, formatFileSize } from '@/lib/hash';
-import { createDrop, computeExpiresAt, uploadDropFile, updateDropStoragePath } from '@/lib/drops';
+import { createDrop, computeExpiresAt, uploadDropFile, updateDropStoragePath, updateDropSolanaTx } from '@/lib/drops';
+import { recordProof } from '@/lib/anchor';
 import type { Drop } from '@/lib/supabaseClient';
 
 type DropMode = 'text' | 'file';
@@ -28,11 +30,22 @@ type ExpirationOption = 'never' | '24h' | '7d';
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
 
 const BLOCKED_EXTENSIONS = [
-  'exe', 'bat', 'cmd', 'sh', 'msi', 'dll', 'scr', 'com', 'ps1',
+  'exe', 'bat', 'cmd', 'sh', 'php', 'jar', 'msi', 'dll', 'scr', 'com', 'ps1',
 ];
+
+function isValidSolanaPubkey(value: string): boolean {
+  try {
+    new PublicKey(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const CreateDrop = () => {
   const { connected, publicKey } = useWallet();
+  const { connection } = useConnection();
+  const anchorWallet = useAnchorWallet();
   const { setVisible } = useWalletModal();
 
   // Form state
@@ -49,6 +62,8 @@ const CreateDrop = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hashPreview, setHashPreview] = useState<string | null>(null);
   const [createdDrop, setCreatedDrop] = useState<Drop | null>(null);
+  const [proofTx, setProofTx] = useState<string | null>(null);
+  const [proofError, setProofError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,9 +117,15 @@ const CreateDrop = () => {
     if (!connected || !publicKey || !hasContent) return;
 
     // Validate recipient fields
-    if (accessMode === 'wallet' && !recipientValue.trim()) {
-      setError('Please enter the recipient wallet address.');
-      return;
+    if (accessMode === 'wallet') {
+      if (!recipientValue.trim()) {
+        setError('Please enter the recipient wallet address.');
+        return;
+      }
+      if (!isValidSolanaPubkey(recipientValue.trim())) {
+        setError('Enter a valid Solana wallet address.');
+        return;
+      }
     }
     if (accessMode === 'email' && !recipientValue.trim()) {
       setError('Please enter the recipient email address.');
@@ -166,6 +187,29 @@ const CreateDrop = () => {
       }
 
       setCreatedDrop(drop);
+
+      // 3. Record proof on Solana (non-blocking fallback if Anchor not deployed)
+      if (anchorWallet) {
+        try {
+          const txSig = await recordProof({
+            dropId: drop.id,
+            contentHash: drop.content_hash,
+            accessMode,
+            recipientWallet: accessMode === 'wallet' ? recipientValue.trim() : undefined,
+            connection,
+            wallet: anchorWallet,
+          });
+          await updateDropSolanaTx(drop.id, txSig, senderWallet);
+          drop.solana_tx = txSig;
+          setProofTx(txSig);
+        } catch (proofErr) {
+          // Anchor not deployed or devnet error — drop still usable offchain
+          console.warn('On-chain proof failed (program not deployed?):', proofErr);
+          setProofError(
+            proofErr instanceof Error ? proofErr.message : 'Anchor proof failed'
+          );
+        }
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to create drop. Please try again.'
@@ -173,7 +217,7 @@ const CreateDrop = () => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [connected, publicKey, hasContent, mode, textContent, file, title, accessMode, recipientValue, expiration]);
+  }, [connected, publicKey, anchorWallet, connection, hasContent, mode, textContent, file, title, accessMode, recipientValue, expiration]);
 
   // ── Copy ──
   const handleCopy = useCallback((text: string) => {
@@ -189,6 +233,8 @@ const CreateDrop = () => {
     setFile(null);
     setHashPreview(null);
     setCreatedDrop(null);
+    setProofTx(null);
+    setProofError(null);
     setError(null);
     setRecipientValue('');
     setAccessMode('public');
@@ -218,7 +264,9 @@ const CreateDrop = () => {
               Drop created
             </h1>
             <p className="mt-2 text-muted-foreground">
-              Your content has been stored{createdDrop.storage_path ? ' and file uploaded' : ''}. On-chain proof will be recorded in Phase 5.
+              {proofTx
+                ? 'Content stored and proof recorded on Solana devnet.'
+                : `Content stored${createdDrop.storage_path ? ' and file uploaded' : ''}.`}
             </p>
           </div>
 
@@ -302,12 +350,31 @@ const CreateDrop = () => {
                 </div>
               )}
 
-              <div className="flex items-center gap-2 rounded-lg bg-accent/5 px-3 py-2">
-                <Shield className="h-4 w-4 text-accent" />
-                <span className="text-xs text-accent">
-                  Content stored in Supabase. On-chain proof coming in Phase 5.
-                </span>
-              </div>
+              {proofTx ? (
+                <div className="flex items-center gap-2 rounded-lg bg-accent/5 border border-accent/20 px-3 py-2">
+                  <Shield className="h-4 w-4 text-accent" />
+                  <span className="text-xs text-accent">
+                    Proof recorded on Solana.{' '}
+                    <a
+                      href={`https://explorer.solana.com/tx/${proofTx}?cluster=devnet`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:opacity-80"
+                    >
+                      View on Explorer
+                    </a>
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 rounded-lg bg-secondary/40 border border-border/30 px-3 py-2">
+                  <Shield className="h-4 w-4 text-muted-foreground/50" />
+                  <span className="text-xs text-muted-foreground/60">
+                    {proofError
+                      ? 'On-chain proof skipped (deploy program first). Drop is live offchain.'
+                      : 'Content stored in Supabase. Connect wallet and deploy program to enable on-chain proof.'}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 

@@ -13,6 +13,7 @@ const Header = () => {
     { to: '/', label: 'Home' },
     { to: '/create', label: 'New Drop' },
     ...(connected ? [{ to: '/dashboard', label: 'My Drops' }] : []),
+    ...(connected ? [{ to: '/inbox', label: 'Inbox' }] : []),
   ];
 
   const isActive = (path: string) => location.pathname === path;

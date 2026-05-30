@@ -14,6 +14,7 @@ import {
   Shield,
   Search,
   ArrowUpRight,
+  Fingerprint,
 } from 'lucide-react';
 import Layout from '@/components/Layout';
 import LoadingState from '@/components/LoadingState';
@@ -272,6 +273,14 @@ const Dashboard = () => {
                         </div>
 
                         <div className="hidden flex-shrink-0 items-center gap-1.5 sm:flex">
+                          <Link
+                            to={`/receipt/${drop.id}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"
+                            title="View receipt"
+                            aria-label="View receipt"
+                          >
+                            <Fingerprint className="h-3.5 w-3.5" />
+                          </Link>
                           <button
                             onClick={(e) => {
                               e.preventDefault();

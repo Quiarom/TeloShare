@@ -15,3 +15,17 @@ cache
 
 # OS files
 .DS_Store
+
+# Agent/local skill registry
+.atl/
+
+# Environment — never commit secrets
+.env
+.env.local
+.env.*.local
+
+# Anchor/Rust build output
+target/
+
+# Supabase local CLI cache
+supabase/.temp/
