@@ -1,0 +1,234 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── ProofDrop Design System ── */
+
+@layer base {
+  :root {
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    /* Dark-only app — tokens map to ProofDrop palette */
+    --background: 222 33% 5%;          /* #080A0F */
+    --foreground: 210 20% 98%;         /* #F9FAFB */
+
+    --card: 221 39% 11%;              /* #111827 */
+    --card-foreground: 210 20% 98%;
+
+    --popover: 221 39% 11%;
+    --popover-foreground: 210 20% 98%;
+
+    --primary: 263 100% 63%;           /* #9945FF — Solana Purple */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 26% 14%;         /* slightly lighter than card */
+    --secondary-foreground: 210 20% 98%;
+
+    --muted: 220 26% 14%;
+    --muted-foreground: 218 11% 65%;   /* #9CA3AF */
+
+    --accent: 153 91% 51%;            /* #14F195 — Solana Green */
+    --accent-foreground: 222 33% 5%;
+
+    --destructive: 0 94% 71%;         /* #F87171 */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 21% 17%;            /* #1F2937 */
+    --input: 220 21% 17%;
+    --ring: 263 100% 63%;
+
+    --radius: 0.75rem;
+
+    /* Semantic extras */
+    --surface-elevated: 221 39% 14%;
+    --solana-purple: 263 100% 63%;
+    --solana-green: 153 91% 51%;
+    --glow-purple: 263 100% 63%;
+    --glow-green: 153 91% 51%;
+
+    --sidebar-background: 222 33% 5%;
+    --sidebar-foreground: 210 20% 98%;
+    --sidebar-primary: 263 100% 63%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 26% 14%;
+    --sidebar-accent-foreground: 210 20% 98%;
+    --sidebar-border: 220 21% 17%;
+    --sidebar-ring: 263 100% 63%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-body);
+    @apply bg-background text-foreground antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* ── Wallet Adapter Overrides ── */
+.wallet-adapter-button {
+  font-family: var(--font-body) !important;
+  background: hsl(var(--primary)) !important;
+  border-radius: var(--radius) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  height: 42px !important;
+  padding: 0 20px !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.wallet-adapter-button:hover {
+  background: hsl(263 100% 55%) !important;
+}
+
+.wallet-adapter-button-trigger {
+  color: #ffffff !important;
+}
+
+.wallet-adapter-modal-wrapper {
+  background: hsl(var(--card)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: var(--radius) !important;
+  font-family: var(--font-body) !important;
+}
+
+.wallet-adapter-modal-button-close {
+  background: hsl(var(--border)) !important;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button {
+  background: transparent !important;
+  border-radius: 8px !important;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button:hover {
+  background: hsl(var(--border)) !important;
+}
+
+/* ── Utility Classes ── */
+.gradient-text {
+  background: linear-gradient(135deg, hsl(var(--solana-purple)), hsl(var(--solana-green)));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.gradient-border {
+  position: relative;
+}
+
+.gradient-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, hsl(var(--solana-purple)), hsl(var(--solana-green)));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.glow-purple {
+  box-shadow: 0 0 40px -10px hsla(var(--solana-purple) / 0.35);
+}
+
+.glow-green {
+  box-shadow: 0 0 40px -10px hsla(var(--solana-green) / 0.35);
+}
+
+.glass-card {
+  background: hsla(var(--card) / 0.6);
+  backdrop-filter: blur(20px);
+  border: 1px solid hsl(var(--border));
+}
+
+/* ── Animations ── */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.4s ease-out forwards;
+}
+
+/* Stagger children */
+.stagger-children > * {
+  opacity: 0;
+  animation: slide-up 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.stagger-children > *:nth-child(1) { animation-delay: 0.1s; }
+.stagger-children > *:nth-child(2) { animation-delay: 0.2s; }
+.stagger-children > *:nth-child(3) { animation-delay: 0.3s; }
+.stagger-children > *:nth-child(4) { animation-delay: 0.4s; }
+.stagger-children > *:nth-child(5) { animation-delay: 0.5s; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground));
+}
+
+/* ── Selection ── */
+::selection {
+  background: hsla(var(--solana-purple) / 0.3);
+  color: hsl(var(--foreground));
+}
