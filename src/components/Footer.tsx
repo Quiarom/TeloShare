@@ -9,7 +9,7 @@ const Footer = () => {
             <Shield className="h-4 w-4 text-primary" />
           </div>
           <span className="font-display text-sm font-medium text-muted-foreground">
-            ProofDrop
+            Te Lo Share
           </span>
         </div>
 

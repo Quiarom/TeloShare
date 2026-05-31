@@ -29,3 +29,9 @@ target/
 
 # Supabase local CLI cache
 supabase/.temp/
+
+# Playwright — never commit test artifacts or the e2e keypair (has private key)
+test-results/
+playwright-report/
+playwright/.cache/
+.e2e-wallet.json

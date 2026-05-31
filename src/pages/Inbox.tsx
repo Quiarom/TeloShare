@@ -123,10 +123,10 @@ const Inbox = () => {
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Inbox
+              Recibidos
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Drops sent to{' '}
+              Shares enviados a{' '}
               {publicKey && (
                 <span className="font-mono">
                   {publicKey.toBase58().slice(0, 8)}...
@@ -140,7 +140,7 @@ const Inbox = () => {
         {/* Stats bar */}
         <div className="mb-8 grid grid-cols-3 gap-4">
           <div className="rounded-xl border border-border/50 bg-card/40 p-4">
-            <p className="text-xs text-muted-foreground">Total Received</p>
+            <p className="text-xs text-muted-foreground">Total recibidos</p>
             <p className="mt-1 font-display text-2xl font-bold text-foreground">
               {drops.length}
             </p>
@@ -152,14 +152,14 @@ const Inbox = () => {
             </p>
           </div>
           <div className="rounded-xl border border-border/50 bg-card/40 p-4">
-            <p className="text-xs text-muted-foreground">On-Chain Proofs</p>
+            <p className="text-xs text-muted-foreground">Pruebas en Solana</p>
             <p className="mt-1 font-display text-2xl font-bold text-accent">
               {drops.filter((d) => d.solana_tx).length}
             </p>
           </div>
         </div>
 
-        {loading && <LoadingState message="Loading inbox..." />}
+        {loading && <LoadingState message="Cargando recibidos..." />}
 
         {error && !loading && (
           <ErrorMessage
@@ -173,8 +173,8 @@ const Inbox = () => {
           <div className="space-y-3">
             {drops.length === 0 ? (
               <EmptyState
-                message="No drops in your inbox yet."
-                actionLabel="Create a Drop"
+                message="Todavía no recibiste ningún share."
+                actionLabel="Crear share"
                 actionTo="/create"
               />
             ) : (

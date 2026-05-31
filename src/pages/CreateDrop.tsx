@@ -15,7 +15,9 @@ import {
   AlertCircle,
   Image,
   File,
-  Info,
+  Lock,
+  Mail,
+  ExternalLink,
 } from 'lucide-react';
 import Layout from '@/components/Layout';
 import { computeSHA256, formatFileSize } from '@/lib/hash';
@@ -27,7 +29,7 @@ type DropMode = 'text' | 'file';
 type AccessMode = 'public' | 'wallet' | 'email';
 type ExpirationOption = 'never' | '24h' | '7d';
 
-const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 const BLOCKED_EXTENSIONS = [
   'exe', 'bat', 'cmd', 'sh', 'php', 'jar', 'msi', 'dll', 'scr', 'com', 'ps1',
@@ -48,7 +50,6 @@ const CreateDrop = () => {
   const anchorWallet = useAnchorWallet();
   const { setVisible } = useWalletModal();
 
-  // Form state
   const [title, setTitle] = useState('');
   const [mode, setMode] = useState<DropMode>('text');
   const [textContent, setTextContent] = useState('');
@@ -57,7 +58,6 @@ const CreateDrop = () => {
   const [recipientValue, setRecipientValue] = useState('');
   const [expiration, setExpiration] = useState<ExpirationOption>('never');
 
-  // UI state
   const [isHashing, setIsHashing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hashPreview, setHashPreview] = useState<string | null>(null);
@@ -71,16 +71,15 @@ const CreateDrop = () => {
 
   const hasContent = mode === 'text' ? textContent.trim().length > 0 : file !== null;
 
-  // ── File handling ──
   const handleFileSelect = useCallback((selectedFile: File) => {
     setError(null);
     if (selectedFile.size > MAX_FILE_SIZE) {
-      setError(`File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+      setError(`El archivo es demasiado grande. El tamaño máximo es ${formatFileSize(MAX_FILE_SIZE)}.`);
       return;
     }
     const ext = selectedFile.name.split('.').pop()?.toLowerCase() || '';
     if (BLOCKED_EXTENSIONS.includes(ext)) {
-      setError(`Blocked file type (.${ext}). Executable files are not allowed.`);
+      setError(`Tipo de archivo no permitido (.${ext}). Los ejecutables no están habilitados.`);
       return;
     }
     setFile(selectedFile);
@@ -97,7 +96,6 @@ const CreateDrop = () => {
     [handleFileSelect]
   );
 
-  // ── Hash preview ──
   const handlePreviewHash = useCallback(async () => {
     if (!hasContent) return;
     setIsHashing(true);
@@ -106,29 +104,27 @@ const CreateDrop = () => {
       const hash = await computeSHA256(content);
       setHashPreview(hash);
     } catch {
-      setError('Failed to compute hash.');
+      setError('No se pudo calcular la huella.');
     } finally {
       setIsHashing(false);
     }
   }, [mode, textContent, file, hasContent]);
 
-  // ── Submit ──
   const handleSubmit = useCallback(async () => {
     if (!connected || !publicKey || !hasContent) return;
 
-    // Validate recipient fields
     if (accessMode === 'wallet') {
       if (!recipientValue.trim()) {
-        setError('Please enter the recipient wallet address.');
+        setError('Ingresá la dirección de la wallet destinataria.');
         return;
       }
       if (!isValidSolanaPubkey(recipientValue.trim())) {
-        setError('Enter a valid Solana wallet address.');
+        setError('La dirección de wallet no es válida.');
         return;
       }
     }
     if (accessMode === 'email' && !recipientValue.trim()) {
-      setError('Please enter the recipient email address.');
+      setError('Ingresá el correo electrónico del destinatario.');
       return;
     }
 
@@ -140,7 +136,6 @@ const CreateDrop = () => {
       const hash = await computeSHA256(content);
       const senderWallet = publicKey.toBase58();
 
-      // Determine content type for file mode
       let contentType: Drop['content_type'] = 'text';
       if (mode === 'file' && file) {
         const ext = file.name.split('.').pop()?.toLowerCase() || '';
@@ -150,9 +145,8 @@ const CreateDrop = () => {
 
       const dropTitle = title.trim() || (mode === 'text'
         ? textContent.slice(0, 60).trim() + (textContent.length > 60 ? '...' : '')
-        : file?.name || 'Untitled Drop');
+        : file?.name || 'Sin título');
 
-      // 1. Insert the drop record (storage_path is null initially for file drops)
       const drop = await createDrop({
         title: dropTitle,
         content_type: contentType,
@@ -167,19 +161,17 @@ const CreateDrop = () => {
         expires_at: computeExpiresAt(expiration),
       });
 
-      // 2. Upload file to Supabase Storage if file/image mode
       if (mode === 'file' && file) {
         try {
           const storagePath = await uploadDropFile(file, senderWallet, drop.id);
           await updateDropStoragePath(drop.id, storagePath, senderWallet);
           drop.storage_path = storagePath;
         } catch (uploadErr) {
-          // Drop row exists but file upload failed — show warning but don't block
           console.error('File upload failed:', uploadErr);
           setError(
-            `Drop created but file upload failed: ${
-              uploadErr instanceof Error ? uploadErr.message : 'Unknown error'
-            }. You can try again.`
+            `Share creado, pero falló la subida del archivo: ${
+              uploadErr instanceof Error ? uploadErr.message : 'Error desconocido'
+            }.`
           );
           setCreatedDrop(drop);
           return;
@@ -188,7 +180,6 @@ const CreateDrop = () => {
 
       setCreatedDrop(drop);
 
-      // 3. Record proof on Solana (non-blocking fallback if Anchor not deployed)
       if (anchorWallet) {
         try {
           const txSig = await recordProof({
@@ -203,30 +194,27 @@ const CreateDrop = () => {
           drop.solana_tx = txSig;
           setProofTx(txSig);
         } catch (proofErr) {
-          // Anchor not deployed or devnet error — drop still usable offchain
-          console.warn('On-chain proof failed (program not deployed?):', proofErr);
+          console.warn('On-chain proof failed:', proofErr);
           setProofError(
-            proofErr instanceof Error ? proofErr.message : 'Anchor proof failed'
+            proofErr instanceof Error ? proofErr.message : 'Prueba en Solana no disponible'
           );
         }
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Failed to create drop. Please try again.'
+        err instanceof Error ? err.message : 'No se pudo crear el share. Intentá de nuevo.'
       );
     } finally {
       setIsSubmitting(false);
     }
   }, [connected, publicKey, anchorWallet, connection, hasContent, mode, textContent, file, title, accessMode, recipientValue, expiration]);
 
-  // ── Copy ──
   const handleCopy = useCallback((text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }, []);
 
-  // ── Reset ──
   const handleReset = () => {
     setTitle('');
     setTextContent('');
@@ -241,7 +229,6 @@ const CreateDrop = () => {
     setExpiration('never');
   };
 
-  // ── File icon helper ──
   const getFileIcon = (fileName: string) => {
     const ext = fileName.split('.').pop()?.toLowerCase() || '';
     if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext))
@@ -249,148 +236,125 @@ const CreateDrop = () => {
     return <File className="h-5 w-5" />;
   };
 
-  // ── Success screen ──
+  // ── Success screen ──────────────────────────────────────────────────────────
   if (createdDrop) {
     const shareUrl = `${window.location.origin}/drop/${createdDrop.id}`;
 
     return (
       <Layout>
         <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-24">
-          <div className="animate-slide-up text-center">
-            <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10">
-              <Check className="h-8 w-8 text-accent" />
+          <div className="animate-slide-up">
+            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10">
+              <Check className="h-6 w-6 text-accent" />
             </div>
-            <h1 className="font-display text-3xl font-bold text-foreground">
-              Drop created
+            <h1 className="mt-4 font-display text-3xl font-bold text-foreground">
+              Share creado.
             </h1>
-            <p className="mt-2 text-muted-foreground">
-              {proofTx
-                ? 'Content stored and proof recorded on Solana devnet.'
-                : `Content stored${createdDrop.storage_path ? ' and file uploaded' : ''}.`}
+            <p className="mt-2 text-base text-muted-foreground">
+              Copiá el link y compartilo.
             </p>
           </div>
 
-          <div
-            className="animate-slide-up mt-10 rounded-2xl border border-border bg-card p-6 sm:p-8"
-            style={{ animationDelay: '0.1s' }}
-          >
-            <div className="space-y-5">
-              {/* Share URL */}
-              <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Share Link
-                </label>
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 rounded-lg border border-border bg-secondary/50 px-4 py-2.5 font-mono text-sm text-foreground truncate">
-                    {shareUrl}
-                  </div>
-                  <button
-                    onClick={() => handleCopy(shareUrl)}
-                    className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/50 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                    aria-label="Copy share link"
-                  >
-                    {copied ? (
-                      <Check className="h-4 w-4 text-accent" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                  </button>
+          <div className="animate-slide-up mt-8 space-y-6" style={{ animationDelay: '0.1s' }}>
+            {/* Share URL */}
+            <div>
+              <label className="mb-2 block text-sm font-medium text-foreground">
+                Link del share
+              </label>
+              <div className="flex items-center gap-2">
+                <div className="flex-1 overflow-hidden rounded-lg border border-border bg-secondary/40 px-4 py-3 font-mono text-sm text-foreground">
+                  <span className="block truncate">{shareUrl}</span>
                 </div>
+                <button
+                  onClick={() => handleCopy(shareUrl)}
+                  aria-label="Copiar link"
+                  className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/40 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  {copied ? <Check className="h-4 w-4 text-accent" /> : <Copy className="h-4 w-4" />}
+                </button>
               </div>
-
-              <div className="border-t border-border/50" />
-
-              {/* Proof details */}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Sender
-                  </label>
-                  <p className="font-mono text-sm text-foreground/80">
-                    {createdDrop.sender_wallet.slice(0, 8)}...
-                    {createdDrop.sender_wallet.slice(-6)}
-                  </p>
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Created
-                  </label>
-                  <p className="font-mono text-sm text-foreground/80">
-                    {new Date(createdDrop.created_at).toLocaleString()}
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  SHA-256 Hash
-                </label>
-                <div className="flex items-start gap-2">
-                  <p className="flex-1 break-all rounded-lg border border-border bg-secondary/30 px-3 py-2 font-mono text-xs text-primary">
-                    {createdDrop.content_hash}
-                  </p>
-                  <button
-                    onClick={() => handleCopy(createdDrop.content_hash)}
-                    className="mt-1 flex-shrink-0 text-muted-foreground transition-colors hover:text-foreground"
-                    aria-label="Copy hash"
-                  >
-                    <Copy className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {createdDrop.access_mode !== 'public' && (
-                <div className="flex items-center gap-2 rounded-lg bg-primary/5 border border-primary/10 px-3 py-2">
-                  <Shield className="h-4 w-4 text-primary" />
-                  <span className="text-xs text-primary">
-                    {createdDrop.access_mode === 'wallet'
-                      ? `Gated to wallet: ${createdDrop.recipient_wallet?.slice(0, 8)}...`
-                      : `Gated to email: ${createdDrop.recipient_email}`}
-                  </span>
-                </div>
-              )}
-
-              {proofTx ? (
-                <div className="flex items-center gap-2 rounded-lg bg-accent/5 border border-accent/20 px-3 py-2">
-                  <Shield className="h-4 w-4 text-accent" />
-                  <span className="text-xs text-accent">
-                    Proof recorded on Solana.{' '}
-                    <a
-                      href={`https://explorer.solana.com/tx/${proofTx}?cluster=devnet`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline hover:opacity-80"
-                    >
-                      View on Explorer
-                    </a>
-                  </span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 rounded-lg bg-secondary/40 border border-border/30 px-3 py-2">
-                  <Shield className="h-4 w-4 text-muted-foreground/50" />
-                  <span className="text-xs text-muted-foreground/60">
-                    {proofError
-                      ? 'On-chain proof skipped (deploy program first). Drop is live offchain.'
-                      : 'Content stored in Supabase. Connect wallet and deploy program to enable on-chain proof.'}
-                  </span>
-                </div>
-              )}
             </div>
+
+            <div className="border-t border-border/40" />
+
+            {/* Metadata */}
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-sm text-muted-foreground">Remitente</dt>
+                <dd className="mt-1 font-mono text-sm text-foreground">
+                  {createdDrop.sender_wallet.slice(0, 8)}...{createdDrop.sender_wallet.slice(-6)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted-foreground">Creado</dt>
+                <dd className="mt-1 text-sm text-foreground">
+                  {new Date(createdDrop.created_at).toLocaleString()}
+                </dd>
+              </div>
+            </dl>
+
+            {/* Content hash */}
+            <div>
+              <p className="text-sm text-muted-foreground">Huella del contenido</p>
+              <p className="mt-2 break-all rounded-lg border border-border bg-secondary/30 px-3 py-2.5 font-mono text-sm text-primary">
+                {createdDrop.content_hash}
+              </p>
+            </div>
+
+            {/* Access restriction notice */}
+            {createdDrop.access_mode !== 'public' && (
+              <div className="flex items-start gap-3 rounded-lg border border-border bg-secondary/20 px-4 py-3">
+                {createdDrop.access_mode === 'wallet'
+                  ? <Lock className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground" />
+                  : <Mail className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground" />}
+                <p className="text-sm text-muted-foreground">
+                  {createdDrop.access_mode === 'wallet'
+                    ? `Bloqueado para la wallet: ${createdDrop.recipient_wallet?.slice(0, 8)}...${createdDrop.recipient_wallet?.slice(-6)}`
+                    : `Bloqueado para el correo: ${createdDrop.recipient_email}`}
+                </p>
+              </div>
+            )}
+
+            {/* Solana proof status */}
+            {proofTx ? (
+              <div className="flex items-start gap-3 rounded-lg border border-accent/20 bg-accent/5 px-4 py-3">
+                <Shield className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent" />
+                <p className="text-sm text-accent">
+                  Prueba registrada en Solana.{' '}
+                  <a
+                    href={`https://explorer.solana.com/tx/${proofTx}?cluster=devnet`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 underline hover:opacity-80"
+                  >
+                    Ver en explorador
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground/60">
+                {proofError
+                  ? 'Prueba en Solana no disponible. El share está activo.'
+                  : 'El contenido no se guarda en la blockchain — solo la huella.'}
+              </p>
+            )}
           </div>
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <button
-              onClick={handleReset}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
-            >
-              Create Another Drop
-            </button>
+          {/* Actions */}
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <button
               onClick={() => handleCopy(shareUrl)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-sm font-medium text-muted-foreground transition-all hover:border-foreground/20 hover:text-foreground"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <Link2 className="h-4 w-4" />
-              Copy Link
+              {copied ? '¡Copiado!' : 'Copiar link'}
+            </button>
+            <button
+              onClick={handleReset}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-base font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              Crear otro share
             </button>
           </div>
         </div>
@@ -398,329 +362,267 @@ const CreateDrop = () => {
     );
   }
 
-  // ── Main form ──
+  // ── Main form ───────────────────────────────────────────────────────────────
   return (
     <Layout>
       <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-24">
+
         {/* Header */}
-        <div className="mb-8">
+        <div className="mb-10">
           <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Create a Drop
+            Crear share
           </h1>
           <p className="mt-2 text-base text-muted-foreground">
-            Paste text or upload a file. We'll hash it and record the proof on Solana.
+            Agregá texto, código, una imagen o un archivo. Elegí quién puede abrirlo y compartí el link.
           </p>
         </div>
 
-        {/* Disclaimer */}
-        <div className="mb-8 flex items-start gap-3 rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-4">
-          <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-yellow-500" />
-          <p className="text-xs leading-relaxed text-yellow-500/80">
-            ProofDrop MVP is for demos and non-sensitive files. Do not upload
-            production secrets or credentials.
-          </p>
-        </div>
-
-        {/* Title */}
-        <div className="mb-6">
-          <label htmlFor="drop-title" className="mb-2 block text-sm font-medium text-foreground">
-            Title
-          </label>
-          <input
-            id="drop-title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Give your drop a name (optional — auto-generated if blank)"
-            className="w-full rounded-xl border border-border bg-card/60 px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-colors"
-          />
-        </div>
-
-        {/* Mode toggle */}
-        <div className="mb-6 flex rounded-xl border border-border bg-card/50 p-1">
-          <button
-            onClick={() => {
-              setMode('text');
-              setFile(null);
-              setHashPreview(null);
-              setError(null);
-            }}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
-              mode === 'text'
-                ? 'bg-primary/10 text-primary'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <FileText className="h-4 w-4" />
-            Text
-          </button>
-          <button
-            onClick={() => {
-              setMode('file');
-              setTextContent('');
-              setHashPreview(null);
-              setError(null);
-            }}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
-              mode === 'file'
-                ? 'bg-primary/10 text-primary'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Upload className="h-4 w-4" />
-            File
-          </button>
-        </div>
-
-        {/* Content input */}
-        {mode === 'text' ? (
-          <div className="mb-6">
-            <label htmlFor="drop-content" className="sr-only">
-              Text content
+        <div className="space-y-8">
+          {/* Título */}
+          <div>
+            <label htmlFor="drop-title" className="mb-2 block text-sm font-medium text-foreground">
+              Título <span className="font-normal text-muted-foreground">(opcional)</span>
             </label>
-            <textarea
-              id="drop-content"
-              value={textContent}
-              onChange={(e) => {
-                setTextContent(e.target.value);
-                setHashPreview(null);
-                setError(null);
-              }}
-              placeholder="Paste your text here..."
-              rows={10}
-              className="w-full resize-none rounded-xl border border-border bg-card/60 px-4 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-colors"
+            <input
+              id="drop-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Ej. Entrega final del proyecto"
+              className="w-full rounded-lg border border-border bg-card/60 px-4 py-3 text-base text-foreground placeholder:text-muted-foreground/50 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
-            <div className="mt-1.5 flex justify-between">
-              <span className="text-xs text-muted-foreground/50">
-                {textContent.length.toLocaleString()} characters
-              </span>
-              <span className="text-xs text-muted-foreground/50">
-                {new TextEncoder().encode(textContent).length > 0
-                  ? formatFileSize(new TextEncoder().encode(textContent).length)
-                  : '0 B'}
-              </span>
-            </div>
           </div>
-        ) : (
-          <div className="mb-6">
-            {file ? (
-              <div className="rounded-xl border border-border bg-card/60 p-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    {getFileIcon(file.name)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {file.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatFileSize(file.size)}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setFile(null);
-                      setHashPreview(null);
-                    }}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                    aria-label="Remove file"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragActive(true);
-                }}
-                onDragLeave={() => setDragActive(false)}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-                className={`cursor-pointer rounded-xl border-2 border-dashed p-12 text-center transition-all ${
-                  dragActive
-                    ? 'border-primary/50 bg-primary/5'
-                    : 'border-border bg-card/30 hover:border-border/80 hover:bg-card/50'
+
+          {/* Tipo de contenido */}
+          <div>
+            <p className="mb-2 text-sm font-medium text-foreground">Tipo de contenido</p>
+            <div className="flex rounded-lg border border-border bg-card/50 p-1">
+              <button
+                onClick={() => { setMode('text'); setFile(null); setHashPreview(null); setError(null); }}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                  mode === 'text' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Upload className="mx-auto h-8 w-8 text-muted-foreground/50" />
-                <p className="mt-3 text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">Click to upload</span>{' '}
-                  or drag and drop
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground/50">
-                  Any file up to 50 MB (no executables)
-                </p>
+                <FileText className="h-4 w-4" />
+                Texto
+              </button>
+              <button
+                onClick={() => { setMode('file'); setTextContent(''); setHashPreview(null); setError(null); }}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                  mode === 'file' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <Upload className="h-4 w-4" />
+                Archivo
+              </button>
+            </div>
+          </div>
+
+          {/* Contenido */}
+          {mode === 'text' ? (
+            <div>
+              <label htmlFor="drop-content" className="mb-2 block text-sm font-medium text-foreground">
+                Contenido
+              </label>
+              <textarea
+                id="drop-content"
+                value={textContent}
+                onChange={(e) => { setTextContent(e.target.value); setHashPreview(null); setError(null); }}
+                placeholder="Pegá tu texto, código o nota acá..."
+                rows={10}
+                className="w-full resize-none rounded-lg border border-border bg-card/60 px-4 py-3 font-mono text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/50 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+              <div className="mt-2 flex items-center justify-between">
+                <span className="text-sm text-muted-foreground/60">
+                  {textContent.length.toLocaleString()} caracteres
+                </span>
+                {hasContent && (
+                  <button
+                    onClick={handlePreviewHash}
+                    disabled={isHashing}
+                    className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    {isHashing
+                      ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      : <Hash className="h-3.5 w-3.5" />}
+                    Ver huella
+                  </button>
+                )}
+              </div>
+              {hashPreview && (
+                <div className="mt-3 rounded-lg border border-border bg-secondary/20 px-3 py-2.5">
+                  <p className="mb-1 text-sm text-muted-foreground">Huella SHA-256</p>
+                  <p className="break-all font-mono text-sm text-primary/80">{hashPreview}</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div>
+              <p className="mb-2 text-sm font-medium text-foreground">Archivo</p>
+              {file ? (
+                <div className="rounded-lg border border-border bg-card/60 p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      {getFileIcon(file.name)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
+                      <p className="text-sm text-muted-foreground">{formatFileSize(file.size)}</p>
+                    </div>
+                    <button
+                      onClick={() => { setFile(null); setHashPreview(null); }}
+                      aria-label="Quitar archivo"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={handleDrop}
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`cursor-pointer rounded-lg border-2 border-dashed p-12 text-center transition-colors ${
+                    dragActive
+                      ? 'border-primary/50 bg-primary/5'
+                      : 'border-border hover:border-border/80 hover:bg-card/30'
+                  }`}
+                >
+                  <Upload className="mx-auto h-8 w-8 text-muted-foreground/40" />
+                  <p className="mt-3 text-base text-muted-foreground">
+                    <span className="font-medium text-foreground">Hacé clic para subir</span> o arrastrá un archivo
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground/60">
+                    Cualquier formato hasta 50 MB — sin ejecutables
+                  </p>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileSelect(f); }}
+                    className="hidden"
+                    aria-label="Subir archivo"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Control de acceso */}
+          <div>
+            <p className="mb-2 text-sm font-medium text-foreground">¿Quién puede abrirlo?</p>
+            <div className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-card/50 p-1">
+              {([
+                { id: 'public' as AccessMode, label: 'Link público', Icon: ExternalLink },
+                { id: 'wallet' as AccessMode, label: 'Solo con wallet', Icon: Lock },
+                { id: 'email' as AccessMode, label: 'Solo con email', Icon: Mail },
+              ]).map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  onClick={() => { setAccessMode(id); setRecipientValue(''); }}
+                  className={`flex flex-col items-center gap-1.5 rounded-md px-2 py-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                    accessMode === id ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span className="text-center text-xs leading-tight">{label}</span>
+                </button>
+              ))}
+            </div>
+
+            {accessMode === 'wallet' && (
+              <div className="mt-3">
+                <label htmlFor="recipient-wallet" className="mb-2 block text-sm text-muted-foreground">
+                  Dirección de la wallet destinataria
+                </label>
                 <input
-                  ref={fileInputRef}
-                  type="file"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handleFileSelect(f);
-                  }}
-                  className="hidden"
-                  aria-label="File upload"
+                  id="recipient-wallet"
+                  value={recipientValue}
+                  onChange={(e) => setRecipientValue(e.target.value)}
+                  placeholder="Ej. 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"
+                  className="w-full rounded-lg border border-border bg-card/60 px-4 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground/40 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  aria-label="Dirección de wallet destinataria"
+                />
+              </div>
+            )}
+
+            {accessMode === 'email' && (
+              <div className="mt-3">
+                <label htmlFor="recipient-email" className="mb-2 block text-sm text-muted-foreground">
+                  Correo electrónico del destinatario
+                </label>
+                <input
+                  id="recipient-email"
+                  value={recipientValue}
+                  onChange={(e) => setRecipientValue(e.target.value)}
+                  placeholder="destinatario@ejemplo.com"
+                  type="email"
+                  className="w-full rounded-lg border border-border bg-card/60 px-4 py-3 text-base text-foreground placeholder:text-muted-foreground/40 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  aria-label="Correo electrónico del destinatario"
                 />
               </div>
             )}
           </div>
-        )}
 
-        {/* Access control */}
-        <div className="mb-6">
-          <label className="mb-2 block text-sm font-medium text-foreground">
-            Access Control
-          </label>
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-card/50 p-1">
-            {(['public', 'wallet', 'email'] as AccessMode[]).map((am) => (
-              <button
-                key={am}
-                onClick={() => {
-                  setAccessMode(am);
-                  setRecipientValue('');
-                }}
-                className={`rounded-lg px-3 py-2 text-xs font-medium capitalize transition-all ${
-                  accessMode === am
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {am === 'public'
-                  ? 'Public Link'
-                  : am === 'wallet'
-                  ? 'Wallet Gate'
-                  : 'Email Gate'}
-              </button>
-            ))}
-          </div>
-
-          {accessMode === 'wallet' && (
-            <input
-              value={recipientValue}
-              onChange={(e) => setRecipientValue(e.target.value)}
-              placeholder="Recipient wallet address (Solana pubkey)..."
-              className="mt-3 w-full rounded-lg border border-border bg-card/60 px-4 py-2.5 font-mono text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-colors"
-              aria-label="Recipient wallet address"
-            />
-          )}
-
-          {accessMode === 'email' && (
-            <input
-              value={recipientValue}
-              onChange={(e) => setRecipientValue(e.target.value)}
-              placeholder="recipient@email.com"
-              type="email"
-              className="mt-3 w-full rounded-lg border border-border bg-card/60 px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-colors"
-              aria-label="Recipient email address"
-            />
-          )}
-        </div>
-
-        {/* Expiration */}
-        <div className="mb-6">
-          <label className="mb-2 block text-sm font-medium text-foreground">
-            Expiration
-          </label>
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-card/50 p-1">
-            {(
-              [
-                { value: 'never', label: 'Never' },
-                { value: '24h', label: '24 Hours' },
-                { value: '7d', label: '7 Days' },
-              ] as { value: ExpirationOption; label: string }[]
-            ).map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => setExpiration(opt.value)}
-                className={`rounded-lg px-3 py-2 text-xs font-medium transition-all ${
-                  expiration === opt.value
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Hash preview */}
-        {hashPreview && (
-          <div className="mb-6 animate-fade-in rounded-xl border border-primary/20 bg-primary/5 p-4">
-            <div className="mb-2 flex items-center gap-2">
-              <Hash className="h-4 w-4 text-primary" />
-              <span className="text-xs font-medium uppercase tracking-wider text-primary">
-                SHA-256 Preview
-              </span>
+          {/* Expiración */}
+          <div>
+            <p className="mb-2 text-sm font-medium text-foreground">Expiración</p>
+            <div className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-card/50 p-1">
+              {([
+                { value: 'never' as ExpirationOption, label: 'Sin expiración' },
+                { value: '24h' as ExpirationOption, label: '24 horas' },
+                { value: '7d' as ExpirationOption, label: '7 días' },
+              ]).map((opt) => (
+                <button
+                  key={opt.value}
+                  onClick={() => setExpiration(opt.value)}
+                  className={`rounded-md px-3 py-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                    expiration === opt.value ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
-            <p className="break-all font-mono text-xs text-foreground/80">
-              {hashPreview}
-            </p>
           </div>
-        )}
 
-        {/* Error */}
-        {error && (
-          <div className="mb-6 animate-fade-in flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-            <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
-            <p className="text-sm text-destructive">{error}</p>
-          </div>
-        )}
+          {/* Error */}
+          {error && (
+            <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3">
+              <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
+              <p className="text-sm text-destructive">{error}</p>
+            </div>
+          )}
 
-        {/* Actions */}
-        <div className="flex flex-col gap-3 sm:flex-row">
+          {/* Aviso MVP */}
+          <p className="text-sm text-muted-foreground/60">
+            No subas secretos de producción ni credenciales sensibles en este MVP.
+          </p>
+
+          {/* Submit */}
           {!connected ? (
             <button
               onClick={() => setVisible(true)}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-primary/90"
+              className="w-full rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             >
-              Connect Wallet to Drop
+              Conectar wallet para crear
             </button>
           ) : (
-            <>
-              <button
-                onClick={handlePreviewHash}
-                disabled={!hasContent || isHashing}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-5 py-3.5 text-sm font-medium text-muted-foreground transition-all hover:border-foreground/20 hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {isHashing ? (
+            <button
+              onClick={handleSubmit}
+              disabled={!hasContent || isSubmitting}
+              className="w-full rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              {isSubmitting ? (
+                <span className="inline-flex items-center justify-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Hash className="h-4 w-4" />
-                )}
-                Preview Hash
-              </button>
-
-              <button
-                onClick={handleSubmit}
-                disabled={!hasContent || isSubmitting}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Creating drop...
-                  </>
-                ) : (
-                  <>
-                    <Shield className="h-4 w-4" />
-                    Drop &amp; Prove
-                  </>
-                )}
-              </button>
-            </>
+                  Creando share...
+                </span>
+              ) : (
+                'Crear share'
+              )}
+            </button>
           )}
-        </div>
-
-        {/* Info note */}
-        <div className="mt-8 rounded-xl border border-border/30 bg-card/20 p-4">
-          <p className="text-xs leading-relaxed text-muted-foreground/60">
-            <strong className="text-muted-foreground/80">How it works:</strong>{' '}
-            Your content is hashed in-browser using SHA-256 — only the hash goes
-            on-chain. Content is stored in Supabase and never touches the
-            blockchain. The Solana transaction records your wallet address, the
-            hash, and a timestamp.
-          </p>
         </div>
       </div>
     </Layout>

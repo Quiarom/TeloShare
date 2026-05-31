@@ -143,7 +143,7 @@ const Dashboard = () => {
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              My Drops
+              Mis shares
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {publicKey ? (
@@ -152,7 +152,7 @@ const Dashboard = () => {
                   {publicKey.toBase58().slice(-6)}
                 </span>
               ) : (
-                'Your drops'
+                'Tus shares'
               )}
             </p>
           </div>
@@ -161,14 +161,14 @@ const Dashboard = () => {
             className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" />
-            New Drop
+            Crear share
           </Link>
         </div>
 
         {/* Stats bar */}
         <div className="mb-8 grid grid-cols-3 gap-4">
           <div className="rounded-xl border border-border/50 bg-card/40 p-4">
-            <p className="text-xs text-muted-foreground">Total Drops</p>
+            <p className="text-xs text-muted-foreground">Total de shares</p>
             <p className="mt-1 font-display text-2xl font-bold text-foreground">
               {drops.length}
             </p>
@@ -180,7 +180,7 @@ const Dashboard = () => {
             </p>
           </div>
           <div className="rounded-xl border border-border/50 bg-card/40 p-4">
-            <p className="text-xs text-muted-foreground">On-Chain Proofs</p>
+            <p className="text-xs text-muted-foreground">Pruebas en Solana</p>
             <p className="mt-1 font-display text-2xl font-bold text-accent">
               {drops.filter((d) => d.solana_tx).length}
             </p>
@@ -194,7 +194,7 @@ const Dashboard = () => {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search drops..."
+              placeholder="Buscar shares..."
               className="w-full rounded-xl border border-border bg-card/50 py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-colors"
               aria-label="Search drops"
             />
@@ -203,7 +203,7 @@ const Dashboard = () => {
 
         {/* Loading */}
         {loading && (
-          <LoadingState message="Loading your drops..." />
+          <LoadingState message="Cargando tus shares..." />
         )}
 
         {/* Error */}
@@ -222,10 +222,10 @@ const Dashboard = () => {
               <EmptyState
                 message={
                   search
-                    ? 'No drops match your search.'
-                    : 'No drops yet. Create your first one!'
+                    ? 'Ningún share coincide con tu búsqueda.'
+                    : '¡Todavía no creaste ningún share!'
                 }
-                actionLabel={search ? undefined : 'New Drop'}
+                actionLabel={search ? undefined : 'Crear share'}
                 actionTo={search ? undefined : '/create'}
               />
             ) : (

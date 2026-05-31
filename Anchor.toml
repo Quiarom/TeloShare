@@ -1,22 +1,22 @@
 [toolchain]
-anchor_version = "0.30.0"
+anchor_version = "0.32.0"
 
 [features]
-seeds = true
+resolution = true
 skip-lint = false
 
 [programs.devnet]
-proof_drop = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS"
+proof_drop = "7Ck4gpRm6fPL29zSB9ncbj152yrCNuMJPNaBcMrWYpek"
 
 [registry]
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "Devnet"
+cluster = "devnet"
 wallet = "~/.config/solana/id.json"
-
-[scripts]
-test = "pnpm exec ts-node --project tsconfig.json tests/proof_drop.ts"
 
 [workspace]
 members = ["programs/proof_drop"]
+
+[scripts]
+test = "pnpm exec ts-node --project tsconfig.json tests/proof_drop.ts"

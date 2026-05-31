@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react';
 import { WalletAdapterNetwork } from '@solana/wallet-adapter-base';
 import { PhantomWalletAdapter } from '@solana/wallet-adapter-wallets';
+import { E2EWalletAdapter } from './lib/e2eWalletAdapter';
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import { clusterApiUrl } from '@solana/web3.js';
 import NotFound from './pages/NotFound';
@@ -20,7 +21,13 @@ const App = () => {
     const network = WalletAdapterNetwork.Devnet;
     const endpoint = useMemo(() => clusterApiUrl(network), [network]);
 
-    const wallets = useMemo(() => [new PhantomWalletAdapter()], []);
+    const wallets = useMemo(() => [
+        new PhantomWalletAdapter(),
+        // E2EWalletAdapter is always registered but reports NotDetected (hidden
+        // from the wallet modal) unless VITE_E2E_WALLET_SECRET is set, which
+        // only happens when Playwright injects the test keypair.
+        new E2EWalletAdapter(),
+    ], []);
 
     return (
         <ConnectionProvider endpoint={endpoint}>

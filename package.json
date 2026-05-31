@@ -8,10 +8,13 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "watch": "vite build --watch"
+    "watch": "vite build --watch",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report"
   },
   "dependencies": {
-    "@coral-xyz/anchor": "0.30.0",
+    "@coral-xyz/anchor": "0.32.0",
     "@dhiwise/component-tagger": "1.0.15",
     "@hookform/resolvers": "3.9.1",
     "@radix-ui/react-accordion": "1.2.2",
@@ -70,9 +73,10 @@
   "devDependencies": {
     "@babel/parser": "^7.29.7",
     "@eslint/js": "9.9.1",
+    "@playwright/test": "^1.60.0",
     "@types/react": "19.0.0",
     "@types/react-dom": "19.0.0",
-    "@vitejs/plugin-react-swc": "4.3.0",
+    "@vitejs/plugin-react": "^6.0.2",
     "autoprefixer": "10.4.20",
     "eslint": "9.9.1",
     "eslint-plugin-react-hooks": "5.1.0-rc.0",

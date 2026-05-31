@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 
 // TODO: After first `anchor build`, replace with the generated program ID:
 //   solana-keygen pubkey target/deploy/proof_drop-keypair.json
-declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS");
+declare_id!("7Ck4gpRm6fPL29zSB9ncbj152yrCNuMJPNaBcMrWYpek");
 
 #[program]
 pub mod proof_drop {

@@ -10,10 +10,10 @@ const Header = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { to: '/', label: 'Home' },
-    { to: '/create', label: 'New Drop' },
-    ...(connected ? [{ to: '/dashboard', label: 'My Drops' }] : []),
-    ...(connected ? [{ to: '/inbox', label: 'Inbox' }] : []),
+    { to: '/', label: 'Inicio' },
+    { to: '/create', label: 'Crear' },
+    ...(connected ? [{ to: '/dashboard', label: 'Mis shares' }] : []),
+    ...(connected ? [{ to: '/inbox', label: 'Recibidos' }] : []),
   ];
 
   const isActive = (path: string) => location.pathname === path;
@@ -27,7 +27,7 @@ const Header = () => {
             <Shield className="h-5 w-5 text-primary" />
           </div>
           <span className="font-display text-lg font-semibold tracking-tight text-foreground">
-            Proof<span className="text-primary">Drop</span>
+            Te Lo <span className="text-primary">Share</span>
           </span>
         </Link>
 

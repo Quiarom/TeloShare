@@ -5,15 +5,7 @@ import {
   Shield,
   Copy,
   Check,
-  Hash,
-  FileText,
-  File,
-  Image,
-  Clock,
-  User,
-  Fingerprint,
   ExternalLink,
-  AlertTriangle,
   ArrowLeft,
   Lock,
 } from 'lucide-react';
@@ -23,22 +15,15 @@ import ErrorMessage from '@/components/ErrorMessage';
 import { fetchDrop } from '@/lib/drops';
 import type { Drop } from '@/lib/supabaseClient';
 
-type RowProps = { label: string; icon: ReactNode; children: ReactNode };
+type RowProps = { label: string; children: ReactNode };
 
-function Row({ label, icon, children }: RowProps) {
+function Row({ label, children }: RowProps) {
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex items-center gap-2 flex-shrink-0">
-        <span className="text-muted-foreground/50">{icon}</span>
-        <span className="text-xs text-muted-foreground">{label}</span>
-      </div>
-      <div className="flex items-center gap-2 text-right">{children}</div>
+    <div className="flex items-start justify-between gap-8 px-6 py-4">
+      <span className="flex-shrink-0 text-sm text-muted-foreground">{label}</span>
+      <div className="text-right">{children}</div>
     </div>
   );
-}
-
-function Divider() {
-  return <div className="border-t border-border/30" />;
 }
 
 const Receipt = () => {
@@ -53,7 +38,6 @@ const Receipt = () => {
   useEffect(() => {
     if (!dropId) return;
     let cancelled = false;
-
     const load = async () => {
       setLoading(true);
       setError(null);
@@ -62,13 +46,11 @@ const Receipt = () => {
         const result = await fetchDrop(dropId, walletAddr);
         if (!cancelled) setDrop(result);
       } catch (err) {
-        if (!cancelled)
-          setError(err instanceof Error ? err.message : 'Failed to load receipt.');
+        if (!cancelled) setError(err instanceof Error ? err.message : 'No se pudo cargar los detalles.');
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
-
     load();
     return () => { cancelled = true; };
   }, [dropId, publicKey]);
@@ -94,259 +76,184 @@ const Receipt = () => {
   }, [drop]);
 
   if (loading) {
-    return (
-      <Layout>
-        <LoadingState message="Loading receipt..." />
-      </Layout>
-    );
+    return <Layout><LoadingState message="Cargando detalles..." /></Layout>;
   }
 
   if (error) {
-    return (
-      <Layout>
-        <ErrorMessage title="Error loading receipt" message={error} />
-      </Layout>
-    );
+    return <Layout><ErrorMessage title="Error al cargar los detalles" message={error} /></Layout>;
   }
 
   if (!drop) {
     return (
       <Layout>
-        <div className="mx-auto flex max-w-3xl flex-col items-center justify-center px-4 py-32 text-center">
+        <div className="mx-auto flex max-w-lg flex-col items-center justify-center px-4 py-32 text-center">
           <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary">
             <Lock className="h-8 w-8 text-muted-foreground" />
           </div>
-          <h1 className="font-display text-2xl font-bold text-foreground">
-            Receipt not found
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Drop doesn't exist or you don't have access.
+          <h1 className="text-2xl font-bold text-foreground">Share no encontrado</h1>
+          <p className="mt-2 text-base text-muted-foreground">
+            El share no existe o no tenés acceso.
           </p>
           <Link
             to="/dashboard"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl border border-border px-5 py-2.5 text-sm font-medium text-muted-foreground transition-all hover:border-foreground/20 hover:text-foreground"
+            className="mt-8 inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
-            Back to Dashboard
+            Volver al inicio
           </Link>
         </div>
       </Layout>
     );
   }
 
-  const contentIcon =
-    drop.content_type === 'image' ? (
-      <Image className="h-4 w-4" />
-    ) : drop.content_type === 'file' ? (
-      <File className="h-4 w-4" />
-    ) : (
-      <FileText className="h-4 w-4" />
-    );
-
   return (
     <Layout>
       <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-24">
+
         {/* Header */}
         <div className="mb-8">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
-              <Fingerprint className="h-6 w-6 text-primary" />
-            </div>
-            <div>
-              <h1 className="font-display text-2xl font-bold text-foreground">
-                Drop Receipt
-              </h1>
-              <p className="text-sm text-muted-foreground">{drop.title}</p>
-            </div>
-          </div>
-
-          {/* Proof status */}
-          {drop.solana_tx ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-accent/20 bg-accent/5 px-4 py-3">
-              <Shield className="h-4 w-4 flex-shrink-0 text-accent" />
-              <span className="text-sm text-accent">Proof recorded on Solana</span>
-              <a
-                href={`https://explorer.solana.com/tx/${drop.solana_tx}?cluster=devnet`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ml-auto inline-flex items-center gap-1 text-xs text-accent underline hover:opacity-80"
-                aria-label="View on Solana Explorer"
-              >
-                View on Solana Explorer
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            </div>
-          ) : (
-            <div className="flex items-start gap-2 rounded-xl border border-yellow-500/20 bg-yellow-500/5 px-4 py-3">
-              <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-yellow-500" />
-              <span className="text-sm text-yellow-500/80">
-                On-chain proof has not been recorded yet. The off-chain drop still
-                exists.
-              </span>
-            </div>
-          )}
+          <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Detalles del share</h1>
+          <p className="mt-1 text-base text-muted-foreground">{drop.title}</p>
         </div>
 
-        {/* Receipt card */}
-        <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-          <div className="space-y-4">
-            <Row label="Drop ID" icon={<Hash className="h-4 w-4" />}>
-              <span className="font-mono text-xs text-foreground/80 break-all text-right">
-                {drop.id}
-              </span>
+        {/* Solana proof status */}
+        {drop.solana_tx ? (
+          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-accent/20 bg-accent/5 px-4 py-3">
+            <Shield className="h-4 w-4 flex-shrink-0 text-accent" />
+            <span className="text-sm text-accent">Prueba registrada en Solana.</span>
+            <a
+              href={`https://explorer.solana.com/tx/${drop.solana_tx}?cluster=devnet`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ml-auto inline-flex items-center gap-1.5 text-sm text-accent underline hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              Ver en explorador
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        ) : (
+          <div className="mb-6 rounded-lg border border-border bg-secondary/20 px-4 py-3">
+            <p className="text-sm text-muted-foreground">
+              La prueba en Solana todavía no se registró. El share sigue disponible según su configuración.
+            </p>
+          </div>
+        )}
+
+        {/* Details card */}
+        <div className="rounded-xl border border-border bg-card">
+          <div className="divide-y divide-border/30">
+
+            <Row label="ID del share">
+              <span className="break-all font-mono text-sm text-foreground/80">{drop.id}</span>
             </Row>
 
-            <Divider />
-
-            <Row label="Sender" icon={<User className="h-4 w-4" />}>
+            <Row label="Remitente">
               <span className="font-mono text-sm text-foreground/80">
                 {drop.sender_wallet.slice(0, 8)}...{drop.sender_wallet.slice(-6)}
               </span>
             </Row>
 
             {drop.recipient_wallet && (
-              <>
-                <Divider />
-                <Row label="Recipient" icon={<User className="h-4 w-4" />}>
-                  <span className="font-mono text-sm text-foreground/80">
-                    {drop.recipient_wallet.slice(0, 8)}...
-                    {drop.recipient_wallet.slice(-6)}
-                  </span>
-                </Row>
-              </>
+              <Row label="Destinatario">
+                <span className="font-mono text-sm text-foreground/80">
+                  {drop.recipient_wallet.slice(0, 8)}...{drop.recipient_wallet.slice(-6)}
+                </span>
+              </Row>
             )}
 
-            <Divider />
+            {drop.recipient_email && (
+              <Row label="Destinatario">
+                <span className="text-sm text-foreground/80">{drop.recipient_email}</span>
+              </Row>
+            )}
 
-            <Row label="Access Mode" icon={<Lock className="h-4 w-4" />}>
-              <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary">
-                {drop.access_mode}
+            <Row label="Acceso">
+              <span className="text-sm text-foreground/80">
+                {drop.access_mode === 'public' ? 'Link público' : drop.access_mode === 'wallet' ? 'Solo con wallet' : 'Solo con email'}
               </span>
             </Row>
 
-            <Divider />
-
-            <Row label="Content Type" icon={contentIcon}>
-              <span className="text-sm capitalize text-foreground/80">
-                {drop.content_type}
+            <Row label="Tipo de contenido">
+              <span className="text-sm text-foreground/80">
+                {drop.content_type === 'text' ? 'Texto' : drop.content_type === 'image' ? 'Imagen' : 'Archivo'}
               </span>
             </Row>
 
-            <Divider />
-
-            <Row label="Status" icon={<Shield className="h-4 w-4" />}>
-              <span
-                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${
-                  drop.status === 'opened'
-                    ? 'border-accent/20 bg-accent/5 text-accent'
-                    : drop.status === 'expired'
-                    ? 'border-yellow-500/20 bg-yellow-500/5 text-yellow-500'
-                    : 'border-border bg-secondary/30 text-muted-foreground'
-                }`}
-              >
-                {drop.status}
+            <Row label="Estado">
+              <span className={`text-sm font-medium ${
+                drop.status === 'opened' ? 'text-accent' :
+                drop.status === 'expired' ? 'text-yellow-500' :
+                'text-foreground/80'
+              }`}>
+                {drop.status === 'active' ? 'Activo' : drop.status === 'opened' ? 'Abierto' : drop.status === 'expired' ? 'Expirado' : drop.status}
               </span>
             </Row>
 
-            <Divider />
-
-            {/* Content hash — full width */}
-            <div>
-              <div className="mb-2 flex items-center gap-2">
-                <Hash className="h-4 w-4 text-muted-foreground/50" />
-                <span className="text-xs text-muted-foreground">SHA-256 Hash</span>
-              </div>
-              <p className="break-all rounded-lg bg-secondary/30 px-3 py-2 font-mono text-xs text-primary/90">
-                {drop.content_hash}
-              </p>
-            </div>
-
-            <Divider />
-
-            <Row label="Created" icon={<Clock className="h-4 w-4" />}>
-              <span className="font-mono text-sm text-foreground/80">
-                {new Date(drop.created_at).toLocaleString()}
-              </span>
+            <Row label="Creado">
+              <span className="text-sm text-foreground/80">{new Date(drop.created_at).toLocaleString()}</span>
             </Row>
 
             {drop.expires_at && (
-              <>
-                <Divider />
-                <Row label="Expires" icon={<Clock className="h-4 w-4" />}>
-                  <span className="font-mono text-sm text-foreground/80">
-                    {new Date(drop.expires_at).toLocaleString()}
-                  </span>
-                </Row>
-              </>
+              <Row label="Expira">
+                <span className="text-sm text-foreground/80">{new Date(drop.expires_at).toLocaleString()}</span>
+              </Row>
             )}
 
-            {drop.storage_path && (
-              <>
-                <Divider />
-                <Row label="Storage Path" icon={<File className="h-4 w-4" />}>
-                  <span className="font-mono text-xs text-foreground/60 break-all text-right max-w-[200px]">
-                    {drop.storage_path}
-                  </span>
-                </Row>
-              </>
-            )}
-
-            {drop.solana_tx && (
-              <>
-                <Divider />
-                <div>
-                  <div className="mb-2 flex items-center gap-2">
-                    <Shield className="h-4 w-4 text-muted-foreground/50" />
-                    <span className="text-xs text-muted-foreground">
-                      Solana Transaction
-                    </span>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <p className="flex-1 break-all rounded-lg bg-secondary/30 px-3 py-2 font-mono text-xs text-accent/90">
-                      {drop.solana_tx}
-                    </p>
-                    <a
-                      href={`https://explorer.solana.com/tx/${drop.solana_tx}?cluster=devnet`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1.5 flex-shrink-0 text-muted-foreground/50 transition-colors hover:text-foreground"
-                      aria-label="View transaction on Solana Explorer"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  </div>
-                </div>
-              </>
-            )}
           </div>
+
+          {/* Content hash — full width */}
+          <div className="border-t border-border/30 px-6 py-4">
+            <p className="mb-2 text-sm text-muted-foreground">Huella del contenido</p>
+            <p className="break-all rounded-lg bg-secondary/30 px-3 py-2.5 font-mono text-sm text-primary/80">
+              {drop.content_hash}
+            </p>
+          </div>
+
+          {/* Solana tx — full width */}
+          {drop.solana_tx && (
+            <div className="border-t border-border/30 px-6 py-4">
+              <p className="mb-2 text-sm text-muted-foreground">Transacción en Solana</p>
+              <div className="flex items-start gap-3">
+                <p className="flex-1 break-all rounded-lg bg-secondary/30 px-3 py-2.5 font-mono text-sm text-accent/80">
+                  {drop.solana_tx}
+                </p>
+                <a
+                  href={`https://explorer.solana.com/tx/${drop.solana_tx}?cluster=devnet`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Ver transacción en Solana Explorer"
+                  className="mt-1 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Actions */}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <button
             onClick={handleCopyProof}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
-            {copied ? (
-              <Check className="h-4 w-4" />
-            ) : (
-              <Copy className="h-4 w-4" />
-            )}
-            {copied ? 'Copied!' : 'Copy Proof'}
+            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            {copied ? 'Copiado' : 'Copiar detalles'}
           </button>
           <Link
             to={`/drop/${drop.id}`}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-sm font-medium text-muted-foreground transition-all hover:border-foreground/20 hover:text-foreground"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-base font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Drop
+            Volver al share
           </Link>
           <Link
             to="/dashboard"
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-sm font-medium text-muted-foreground transition-all hover:border-foreground/20 hover:text-foreground"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-base font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
-            Dashboard
+            Mis shares
           </Link>
         </div>
+
       </div>
     </Layout>
   );

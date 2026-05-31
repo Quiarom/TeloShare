@@ -12,12 +12,11 @@ import {
   Download,
   ExternalLink,
   Clock,
-  User,
-  Fingerprint,
   Loader2,
   AlertTriangle,
   Link2,
   Lock,
+  Fingerprint,
 } from 'lucide-react';
 import Layout from '@/components/Layout';
 import LoadingState from '@/components/LoadingState';
@@ -44,42 +43,28 @@ const ViewDrop = () => {
   const [fileLoading, setFileLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
-  // Fetch drop from Supabase
   useEffect(() => {
     if (!dropId) return;
     let cancelled = false;
-
     const load = async () => {
       setLoading(true);
       setError(null);
       try {
         const walletAddr = publicKey?.toBase58();
         const result = await fetchDrop(dropId, walletAddr);
-        if (!cancelled) {
-          setDrop(result);
-        }
+        if (!cancelled) setDrop(result);
       } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : 'Failed to load drop.'
-          );
-        }
+        if (!cancelled) setError(err instanceof Error ? err.message : 'No se pudo cargar el share.');
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
-
     load();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [dropId, publicKey]);
 
-  // Load signed URL for file/image drops
   useEffect(() => {
-    if (!drop || !drop.storage_path) return;
-    if (drop.content_type === 'text') return;
-
+    if (!drop || !drop.storage_path || drop.content_type === 'text') return;
     let cancelled = false;
     const loadUrl = async () => {
       setFileLoading(true);
@@ -87,35 +72,27 @@ const ViewDrop = () => {
         const url = await getDropFileUrl(drop.storage_path!);
         if (!cancelled) setFileUrl(url);
       } catch {
-        // Signed URL failed — not critical, download button will retry
         if (!cancelled) setFileUrl(null);
       } finally {
         if (!cancelled) setFileLoading(false);
       }
     };
-
     loadUrl();
     return () => { cancelled = true; };
   }, [drop]);
 
-  // Mark wallet-gated drop as opened when recipient views it
   useEffect(() => {
     if (!drop || !publicKey || openedCalledRef.current) return;
     if (drop.access_mode !== 'wallet') return;
     if (drop.recipient_wallet !== publicKey.toBase58()) return;
     if (drop.status === 'opened') return;
-
     openedCalledRef.current = true;
     const walletAddr = publicKey.toBase58();
-
-    markDropOpened(drop.id, walletAddr).catch((err) => {
-      console.warn('markDropOpened (Supabase) failed:', err);
-    });
-
+    markDropOpened(drop.id, walletAddr).catch((err) => console.warn('markDropOpened failed:', err));
     if (anchorWallet) {
-      markOpenedOnChain({ dropId: drop.id, connection, wallet: anchorWallet }).catch((err) => {
-        console.warn('markOpenedOnChain failed (program not deployed?):', err);
-      });
+      markOpenedOnChain({ dropId: drop.id, connection, wallet: anchorWallet }).catch((err) =>
+        console.warn('markOpenedOnChain failed:', err)
+      );
     }
   }, [drop, publicKey, anchorWallet, connection]);
 
@@ -123,7 +100,7 @@ const ViewDrop = () => {
     if (!drop?.storage_path) return;
     setDownloading(true);
     try {
-      await downloadDropFile(drop.storage_path, drop.file_name || 'download');
+      await downloadDropFile(drop.storage_path, drop.file_name || 'descarga');
     } catch (err) {
       console.error('Download failed:', err);
     } finally {
@@ -150,72 +127,86 @@ const ViewDrop = () => {
     }
   }, [drop]);
 
-  // ── Loading state ──
+  // ── Loading ──
   if (loading) {
-    return (
-      <Layout>
-        <LoadingState message="Loading drop..." />
-      </Layout>
-    );
+    return <Layout><LoadingState message="Cargando share..." /></Layout>;
   }
 
-  // ── Error state ──
+  // ── Error ──
   if (error) {
-    return (
-      <Layout>
-        <ErrorMessage title="Error loading drop" message={error} />
-      </Layout>
-    );
+    return <Layout><ErrorMessage title="No se pudo cargar el share" message={error} /></Layout>;
   }
 
-  // ── Not found state ──
+  // ── Not found ──
   if (!drop) {
     return (
       <Layout>
-        <div className="mx-auto flex max-w-3xl flex-col items-center justify-center px-4 py-32 text-center">
+        <div className="mx-auto flex max-w-lg flex-col items-center justify-center px-4 py-32 text-center">
           <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary">
             <Lock className="h-8 w-8 text-muted-foreground" />
           </div>
-          <h1 className="font-display text-2xl font-bold text-foreground">
-            Drop not found
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            This drop doesn't exist, has expired, or you don't have access.
+          <h1 className="text-2xl font-bold text-foreground">Share no encontrado</h1>
+          <p className="mt-2 text-base text-muted-foreground">
+            Este share no existe, expiró o no tenés acceso.
           </p>
           <Link
             to="/"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl border border-border px-5 py-2.5 text-sm font-medium text-muted-foreground transition-all hover:border-foreground/20 hover:text-foreground"
+            className="mt-8 inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
-            Back to Home
+            Volver al inicio
           </Link>
         </div>
       </Layout>
     );
   }
 
-  // ── Expired check (client-side — RLS also enforces via expires_at) ──
-  const isExpired =
-    drop.expires_at && new Date(drop.expires_at) < new Date();
+  // ── Wallet-gate ──
+  const isWalletGated =
+    drop.access_mode === 'wallet' &&
+    drop.recipient_wallet &&
+    publicKey?.toBase58() !== drop.recipient_wallet;
+
+  if (isWalletGated) {
+    return (
+      <Layout>
+        <div className="mx-auto flex max-w-lg flex-col items-center justify-center px-4 py-32 text-center">
+          <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary">
+            <Lock className="h-8 w-8 text-muted-foreground" />
+          </div>
+          <h1 className="text-2xl font-bold text-foreground">Share bloqueado</h1>
+          <p className="mt-2 text-base text-muted-foreground">
+            Este share está bloqueado para una wallet específica. Conectá la wallet a la que fue enviado.
+          </p>
+          <Link
+            to="/"
+            className="mt-8 inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            Volver al inicio
+          </Link>
+        </div>
+      </Layout>
+    );
+  }
+
+  // ── Expired ──
+  const isExpired = drop.expires_at && new Date(drop.expires_at) < new Date();
 
   if (isExpired) {
     return (
       <Layout>
-        <div className="mx-auto flex max-w-3xl flex-col items-center justify-center px-4 py-32 text-center">
+        <div className="mx-auto flex max-w-lg flex-col items-center justify-center px-4 py-32 text-center">
           <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-yellow-500/10">
             <Clock className="h-8 w-8 text-yellow-500" />
           </div>
-          <h1 className="font-display text-2xl font-bold text-foreground">
-            Drop expired
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            This drop expired on{' '}
-            {new Date(drop.expires_at!).toLocaleDateString()}.
+          <h1 className="text-2xl font-bold text-foreground">Share expirado</h1>
+          <p className="mt-2 text-base text-muted-foreground">
+            Este share expiró el {new Date(drop.expires_at!).toLocaleDateString()}.
           </p>
           <Link
             to="/"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl border border-border px-5 py-2.5 text-sm font-medium text-muted-foreground transition-all hover:border-foreground/20 hover:text-foreground"
+            className="mt-8 inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
-            Back to Home
+            Volver al inicio
           </Link>
         </div>
       </Layout>
@@ -227,336 +218,218 @@ const ViewDrop = () => {
   return (
     <Layout>
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
+
         {/* Header */}
-        <div className="mb-8 flex items-start justify-between">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/5 px-3 py-1">
-              <Shield className="h-3.5 w-3.5 text-accent" />
-              <span className="text-xs font-medium text-accent">
-                {drop.solana_tx ? 'Verified on Solana' : 'Proof Pending'}
-              </span>
-            </div>
-            <h1 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
-              {drop.title}
-            </h1>
+            <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{drop.title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Drop ID: {drop.id.slice(0, 8)}...
+              {drop.content_type === 'text' ? 'Texto' : drop.content_type === 'image' ? 'Imagen' : 'Archivo'}
+              {' · '}
+              {new Date(drop.created_at).toLocaleDateString()}
             </p>
           </div>
-
-          {/* Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-shrink-0 items-center gap-2">
             <Link
               to={`/receipt/${drop.id}`}
-              className="flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              aria-label="View receipt"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             >
-              <Fingerprint className="h-3.5 w-3.5" />
-              Receipt
+              <Fingerprint className="h-4 w-4" />
+              Ver detalles
             </Link>
             <button
               onClick={() => handleCopy(shareUrl, 'shareUrl')}
-              className="flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              aria-label="Copy share link"
+              aria-label="Copiar link"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             >
-              {copied === 'shareUrl' ? (
-                <Check className="h-3.5 w-3.5 text-accent" />
-              ) : (
-                <Link2 className="h-3.5 w-3.5" />
-              )}
-              Copy Link
+              {copied === 'shareUrl' ? <Check className="h-4 w-4 text-accent" /> : <Link2 className="h-4 w-4" />}
+              Copiar link
             </button>
           </div>
         </div>
 
-        {/* Content card */}
-        <div className="mb-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
+        {/* Content */}
+        <div className="mb-6 rounded-xl border border-border bg-card">
           {drop.content_type === 'text' && drop.text_content ? (
-            <div>
-              <div className="mb-3 flex items-center gap-2">
-                <FileText className="h-4 w-4 text-muted-foreground" />
-                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Text Content
-                </span>
-              </div>
-              <div className="rounded-xl border border-border/50 bg-secondary/30 p-4 sm:p-5">
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+            <div className="p-6 sm:p-8">
+              <div className="rounded-lg border border-border/50 bg-secondary/20 p-4 sm:p-6">
+                <pre className="whitespace-pre-wrap text-base leading-relaxed text-foreground">
                   {drop.text_content}
-                </p>
+                </pre>
               </div>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-4 flex items-center justify-between">
                 <button
                   onClick={() => handleCopy(drop.text_content!, 'content')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                  aria-label="Copy text content"
+                  className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  {copied === 'content' ? (
-                    <Check className="h-3 w-3 text-accent" />
+                  {copied === 'content' ? <Check className="h-4 w-4 text-accent" /> : <Copy className="h-4 w-4" />}
+                  {copied === 'content' ? 'Copiado' : 'Copiar texto'}
+                </button>
+                <button
+                  onClick={handleVerify}
+                  disabled={verifying}
+                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                    verified === true
+                      ? 'bg-accent/10 text-accent'
+                      : verified === false
+                      ? 'bg-destructive/10 text-destructive'
+                      : 'border border-border text-muted-foreground hover:bg-secondary hover:text-foreground'
+                  } disabled:opacity-40`}
+                >
+                  {verifying ? (
+                    <><Loader2 className="h-4 w-4 animate-spin" />Verificando...</>
+                  ) : verified === true ? (
+                    <><Check className="h-4 w-4" />Integridad verificada</>
+                  ) : verified === false ? (
+                    <><AlertTriangle className="h-4 w-4" />Huella no coincide</>
                   ) : (
-                    <Copy className="h-3 w-3" />
+                    <><Shield className="h-4 w-4" />Verificar integridad</>
                   )}
-                  Copy
                 </button>
               </div>
             </div>
           ) : (
-            <div>
-              <div className="mb-3 flex items-center gap-2">
-                {drop.content_type === 'image' ? (
-                  <Image className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <File className="h-4 w-4 text-muted-foreground" />
-                )}
-                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  {drop.content_type === 'image' ? 'Image' : 'File'}
-                </span>
-              </div>
-
-              {/* Image preview */}
-              {drop.content_type === 'image' && fileUrl && (
-                <div className="mb-4 overflow-hidden rounded-xl border border-border/50">
-                  <img
-                    src={fileUrl}
-                    alt={drop.file_name || 'Uploaded image'}
-                    className="w-full object-contain max-h-[500px] bg-black/20"
-                  />
-                </div>
-              )}
-
-              {/* Image loading */}
+            <div className="p-6 sm:p-8">
               {drop.content_type === 'image' && fileLoading && (
-                <div className="mb-4 flex items-center justify-center rounded-xl border border-border/50 bg-secondary/20 py-16">
+                <div className="mb-4 flex items-center justify-center rounded-lg border border-border/50 bg-secondary/20 py-20">
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </div>
               )}
-
-              {/* File info bar */}
-              <div className="flex items-center gap-4 rounded-xl border border-border/50 bg-secondary/30 p-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  {drop.content_type === 'image' ? (
-                    <Image className="h-6 w-6" />
-                  ) : (
-                    <File className="h-6 w-6" />
-                  )}
+              {drop.content_type === 'image' && fileUrl && (
+                <div className="mb-4 overflow-hidden rounded-lg border border-border/50">
+                  <img
+                    src={fileUrl}
+                    alt={drop.file_name || 'Imagen compartida'}
+                    className="max-h-[500px] w-full bg-black/10 object-contain"
+                  />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">
-                    {drop.file_name || 'file'}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {drop.file_size
-                      ? formatFileSize(drop.file_size)
-                      : 'Unknown size'}
+              )}
+              <div className="flex items-center gap-4 rounded-lg border border-border/50 bg-secondary/20 p-4">
+                <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  {drop.content_type === 'image' ? <Image className="h-6 w-6" /> : <File className="h-6 w-6" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-base font-medium text-foreground">{drop.file_name || 'archivo'}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {drop.file_size ? formatFileSize(drop.file_size) : 'Tamaño desconocido'}
                   </p>
                 </div>
                 <button
                   onClick={handleDownload}
                   disabled={!drop.storage_path || downloading}
-                  className="flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
-                  aria-label="Download file"
+                  className="inline-flex h-10 flex-shrink-0 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  {downloading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Download className="h-4 w-4" />
-                  )}
-                  Download
+                  {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  Descargar
                 </button>
               </div>
-
               {!drop.storage_path && (
-                <p className="mt-3 text-xs text-muted-foreground/50">
-                  File not available. The upload may have failed.
+                <p className="mt-3 text-sm text-muted-foreground/60">
+                  Archivo no disponible. Es posible que la subida haya fallado.
                 </p>
               )}
             </div>
           )}
         </div>
 
-        {/* Proof card */}
-        <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-          <div className="mb-5 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Fingerprint className="h-4 w-4 text-primary" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Proof Details
-              </span>
-            </div>
-            {drop.content_type === 'text' && drop.text_content && (
-              <button
-                onClick={handleVerify}
-                disabled={verifying}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-                  verified === true
-                    ? 'bg-accent/10 text-accent'
-                    : verified === false
-                    ? 'bg-destructive/10 text-destructive'
-                    : 'border border-border text-muted-foreground hover:bg-secondary hover:text-foreground'
-                }`}
-              >
-                {verifying ? (
-                  <>
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                    Verifying...
-                  </>
-                ) : verified === true ? (
-                  <>
-                    <Check className="h-3 w-3" />
-                    Hash Matches
-                  </>
-                ) : verified === false ? (
-                  <>
-                    <AlertTriangle className="h-3 w-3" />
-                    Mismatch
-                  </>
-                ) : (
-                  <>
-                    <Shield className="h-3 w-3" />
-                    Verify Hash
-                  </>
-                )}
-              </button>
-            )}
+        {/* Verification result */}
+        {verified === true && (
+          <div className="mb-6 rounded-lg border border-accent/20 bg-accent/5 px-4 py-3">
+            <p className="text-sm text-accent">
+              La huella SHA-256 coincide con el contenido almacenado. El contenido no fue modificado.
+            </p>
           </div>
+        )}
+        {verified === false && (
+          <div className="mb-6 rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3">
+            <p className="text-sm text-destructive">
+              La huella no coincide. El contenido puede haber sido modificado después del registro.
+            </p>
+          </div>
+        )}
 
-          <div className="space-y-4">
+        {/* Metadata */}
+        <div className="rounded-xl border border-border bg-card">
+          <div className="border-b border-border/40 px-6 py-4">
+            <h2 className="text-sm font-semibold text-foreground">Detalles del envío</h2>
+          </div>
+          <div className="divide-y divide-border/30">
+
             {/* Sender */}
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <User className="h-4 w-4 text-muted-foreground/50" />
-                <span className="text-xs text-muted-foreground">Sender</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-sm text-foreground/80">
-                  {truncateHash(drop.sender_wallet, 6)}
-                </span>
+            <div className="flex items-center justify-between gap-4 px-6 py-4">
+              <span className="text-sm text-muted-foreground">Remitente</span>
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-sm text-foreground">{truncateHash(drop.sender_wallet, 6)}</span>
                 <button
                   onClick={() => handleCopy(drop.sender_wallet, 'sender')}
-                  className="text-muted-foreground/50 transition-colors hover:text-foreground"
-                  aria-label="Copy sender address"
+                  aria-label="Copiar dirección del remitente"
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  {copied === 'sender' ? (
-                    <Check className="h-3 w-3 text-accent" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
+                  {copied === 'sender' ? <Check className="h-4 w-4 text-accent" /> : <Copy className="h-4 w-4" />}
                 </button>
               </div>
             </div>
 
-            <div className="border-t border-border/30" />
-
-            {/* Hash */}
-            <div>
-              <div className="mb-2 flex items-center gap-2">
-                <Hash className="h-4 w-4 text-muted-foreground/50" />
-                <span className="text-xs text-muted-foreground">
-                  SHA-256 Hash
-                </span>
-              </div>
-              <div className="flex items-start gap-2">
-                <p className="flex-1 break-all rounded-lg bg-secondary/30 px-3 py-2 font-mono text-xs text-primary/90">
-                  {drop.content_hash}
-                </p>
+            {/* Content hash */}
+            <div className="px-6 py-4">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Huella del contenido</span>
                 <button
                   onClick={() => handleCopy(drop.content_hash, 'hash')}
-                  className="mt-1.5 flex-shrink-0 text-muted-foreground/50 transition-colors hover:text-foreground"
-                  aria-label="Copy hash"
+                  aria-label="Copiar huella del contenido"
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  {copied === 'hash' ? (
-                    <Check className="h-3 w-3 text-accent" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
+                  {copied === 'hash' ? <Check className="h-4 w-4 text-accent" /> : <Copy className="h-4 w-4" />}
                 </button>
               </div>
+              <p className="break-all rounded-lg bg-secondary/30 px-3 py-2.5 font-mono text-sm text-primary/80">
+                {drop.content_hash}
+              </p>
             </div>
 
-            <div className="border-t border-border/30" />
-
-            {/* Timestamp */}
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-muted-foreground/50" />
-                <span className="text-xs text-muted-foreground">Created</span>
-              </div>
-              <span className="font-mono text-sm text-foreground/80">
-                {new Date(drop.created_at).toLocaleString()}
-              </span>
+            {/* Created */}
+            <div className="flex items-center justify-between gap-4 px-6 py-4">
+              <span className="text-sm text-muted-foreground">Creado</span>
+              <span className="text-sm text-foreground">{new Date(drop.created_at).toLocaleString()}</span>
             </div>
 
             {/* Expiration */}
             {drop.expires_at && (
-              <>
-                <div className="border-t border-border/30" />
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground/50" />
-                    <span className="text-xs text-muted-foreground">
-                      Expires
-                    </span>
-                  </div>
-                  <span className="font-mono text-sm text-foreground/80">
-                    {new Date(drop.expires_at).toLocaleString()}
-                  </span>
-                </div>
-              </>
+              <div className="flex items-center justify-between gap-4 px-6 py-4">
+                <span className="text-sm text-muted-foreground">Expira</span>
+                <span className="text-sm text-foreground">{new Date(drop.expires_at).toLocaleString()}</span>
+              </div>
             )}
 
-            {/* Access mode */}
-            <div className="border-t border-border/30" />
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4 text-muted-foreground/50" />
-                <span className="text-xs text-muted-foreground">Access</span>
-              </div>
-              <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary">
-                {drop.access_mode}
+            {/* Access */}
+            <div className="flex items-center justify-between gap-4 px-6 py-4">
+              <span className="text-sm text-muted-foreground">Acceso</span>
+              <span className="text-sm text-foreground">
+                {drop.access_mode === 'public' ? 'Link público' : drop.access_mode === 'wallet' ? 'Solo con wallet' : 'Solo con email'}
               </span>
             </div>
 
             {/* Solana tx */}
-            <div className="border-t border-border/30" />
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">
-                Solana Transaction
-              </span>
+            <div className="flex items-center justify-between gap-4 px-6 py-4">
+              <span className="text-sm text-muted-foreground">Prueba en Solana</span>
               {drop.solana_tx ? (
                 <a
                   href={`https://explorer.solana.com/tx/${drop.solana_tx}?cluster=devnet`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs text-primary transition-colors hover:text-primary/80"
+                  className="inline-flex items-center gap-1.5 text-sm text-primary transition-colors hover:text-primary/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  View on Explorer
-                  <ExternalLink className="h-3 w-3" />
+                  Ver en explorador
+                  <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               ) : (
-                <span className="text-xs text-muted-foreground/50">
-                  Pending (Phase 5)
-                </span>
+                <span className="text-sm text-muted-foreground/60">Sin registro todavía</span>
               )}
             </div>
+
           </div>
         </div>
 
-        {/* Verification result */}
-        {verified === true && (
-          <div className="mt-6 animate-fade-in rounded-xl border border-accent/20 bg-accent/5 p-4 text-center">
-            <p className="text-sm text-accent">
-              Content integrity verified. The SHA-256 hash matches the stored
-              record.
-            </p>
-          </div>
-        )}
-
-        {verified === false && (
-          <div className="mt-6 animate-fade-in rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-center">
-            <p className="text-sm text-destructive">
-              Hash mismatch. The content may have been modified after recording.
-            </p>
-          </div>
-        )}
       </div>
     </Layout>
   );
