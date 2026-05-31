@@ -178,7 +178,15 @@ const HeroSection = () => {
             initial="hidden"
             animate="visible"
           >
-            {/* Headline — left-aligned, asymmetric line breaks */}
+            {/* Audience badge */}
+            <motion.span
+              variants={itemVariants}
+              className="mb-5 inline-block text-xs font-semibold uppercase tracking-widest text-primary"
+            >
+              Para builders y equipos Solana
+            </motion.span>
+
+            {/* Headline */}
             <motion.h1
               variants={itemVariants}
               className="font-display text-5xl font-bold leading-[1.06] tracking-tight text-foreground sm:text-6xl lg:text-[4.5rem]"
@@ -199,7 +207,7 @@ const HeroSection = () => {
               variants={itemVariants}
               className="mt-3 max-w-[52ch] text-base leading-relaxed text-muted-foreground/80"
             >
-              Manda texto, código, imágenes o archivos en un link. Hazlo público o bloquéalo para que solo una wallet pueda abrirlo.
+              Para builders y equipos Solana que necesitan mandar código, archivos, builds o notas sin perderlos en el chat. Crea un share, pásalo por link y deja que solo la wallet correcta lo abra.
             </motion.p>
 
             {/* CTAs */}
@@ -233,7 +241,7 @@ const HeroSection = () => {
                     href="#how-it-works"
                     className="inline-flex items-center gap-2 rounded-xl border border-border px-7 py-3.5 text-sm font-medium text-muted-foreground transition-all duration-300 hover:border-foreground/20 hover:text-foreground active:scale-[0.98]"
                   >
-                    Cómo funciona
+                    Ver cómo funciona
                   </a>
                 </>
               )}
@@ -247,7 +255,7 @@ const HeroSection = () => {
               <div className="flex items-center gap-2.5">
                 <Lock className="h-3.5 w-3.5 text-primary/60" />
                 <span className="text-sm text-muted-foreground/70">
-                  Sin cuentas raras. Solo tu wallet.
+                  Sin cuentas ni contraseñas. Tu wallet es la llave.
                 </span>
               </div>
               <div className="h-3.5 w-px bg-border" />
@@ -259,7 +267,7 @@ const HeroSection = () => {
               </div>
               <div className="h-3.5 w-px bg-border" />
               <span className="text-xs text-muted-foreground/40">
-                Cuando importa, quedan los detalles.
+                Y cuando importa dejar constancia, cada share también guarda sus detalles.
               </span>
             </motion.div>
           </motion.div>

@@ -307,32 +307,32 @@ const steps = [
     id: 'create',
     number: '01',
     icon: Upload,
-    title: 'Mejor crea un share.',
-    description: 'Pega texto, sube una imagen o adjunta un archivo. Te Lo Share lo convierte en un enlace limpio para mandar donde quieras.',
+    title: 'Los equipos comparten todo por chat.',
+    description: 'Mandas un snippet por Discord. Un PDF por Telegram. Una captura por WhatsApp. Un build por Drive. Después nadie sabe cuál era el link bueno.',
     Demo: CreateDemo,
   },
   {
     id: 'access',
     number: '02',
     icon: Lock,
-    title: 'Tú decides quién lo abre.',
-    description: 'Déjalo público, bloquéalo para una wallet específica, o restríngelo a un correo electrónico. Tú elegís quién puede abrirlo.',
+    title: 'Crea un share para tu equipo.',
+    description: 'Pega código, sube una imagen o adjunta un archivo. Te Lo Share lo convierte en un link limpio para mandar donde ya estás hablando.',
     Demo: AccessDemo,
   },
   {
     id: 'open',
     number: '03',
     icon: Key,
-    title: 'Sin cuentas raras.',
-    description: 'No hace falta crear usuario y contraseña. La wallet funciona como llave. Conectas, abres y sigues.',
+    title: 'Que lo abra la wallet correcta.',
+    description: 'Hazlo público si es algo rápido. O bloquéalo para una wallet específica. Si la wallet no coincide, no entra.',
     Demo: OpenDemo,
   },
   {
     id: 'details',
     number: '04',
     icon: FileText,
-    title: 'Y si importa, quedan los detalles.',
-    description: 'Cada share puede mostrar remitente, destinatario, fecha, estado, huella del contenido y prueba en Solana cuando esté disponible.',
+    title: 'Pensado para builders Solana.',
+    description: 'Úsalo en hackathons, comunidades Web3, equipos pequeños y proyectos donde la wallet ya es parte del flujo.',
     Demo: DetailsDemo,
   },
 ];
@@ -392,10 +392,10 @@ const HowItWorks = () => {
             Cómo funciona
           </span>
           <h2 className="font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-            Para compartir sin enredos.
+            Para builders que comparten en serio.
           </h2>
           <p className="mt-4 max-w-[55ch] text-lg text-muted-foreground">
-            Mandas cosas por WhatsApp, Telegram, Discord. Después nadie sabe cuál era el enlace bueno.
+            Sin perder links en el chat ni depender de herramientas que no entienden de wallets.
           </p>
         </motion.div>
 

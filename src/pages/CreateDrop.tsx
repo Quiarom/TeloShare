@@ -54,7 +54,7 @@ const CreateDrop = () => {
   const [mode, setMode] = useState<DropMode>('text');
   const [textContent, setTextContent] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [accessMode, setAccessMode] = useState<AccessMode>('public');
+  const [accessMode, setAccessMode] = useState<AccessMode>('wallet');
   const [recipientValue, setRecipientValue] = useState('');
   const [expiration, setExpiration] = useState<ExpirationOption>('never');
 
@@ -225,7 +225,7 @@ const CreateDrop = () => {
     setProofError(null);
     setError(null);
     setRecipientValue('');
-    setAccessMode('public');
+    setAccessMode('wallet');
     setExpiration('never');
   };
 
@@ -248,7 +248,7 @@ const CreateDrop = () => {
               <Check className="h-6 w-6 text-accent" />
             </div>
             <h1 className="mt-4 font-display text-3xl font-bold text-foreground">
-              Share creado.
+              Listo.
             </h1>
             <p className="mt-2 text-base text-muted-foreground">
               Copiá el link y compartilo.
@@ -373,7 +373,7 @@ const CreateDrop = () => {
             Crear share
           </h1>
           <p className="mt-2 text-base text-muted-foreground">
-            Agregá texto, código, una imagen o un archivo. Elegí quién puede abrirlo y compartí el link.
+            Manda código, notas, imágenes o archivos a una wallet. También podés dejarlo público si solo necesitás un link rápido.
           </p>
         </div>
 
@@ -513,8 +513,8 @@ const CreateDrop = () => {
             <p className="mb-2 text-sm font-medium text-foreground">¿Quién puede abrirlo?</p>
             <div className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-card/50 p-1">
               {([
-                { id: 'public' as AccessMode, label: 'Link público', Icon: ExternalLink },
                 { id: 'wallet' as AccessMode, label: 'Solo con wallet', Icon: Lock },
+                { id: 'public' as AccessMode, label: 'Link público', Icon: ExternalLink },
                 { id: 'email' as AccessMode, label: 'Solo con email', Icon: Mail },
               ]).map(({ id, label, Icon }) => (
                 <button
@@ -533,7 +533,7 @@ const CreateDrop = () => {
             {accessMode === 'wallet' && (
               <div className="mt-3">
                 <label htmlFor="recipient-wallet" className="mb-2 block text-sm text-muted-foreground">
-                  Dirección de la wallet destinataria
+                  Pegá la wallet que debería poder abrir este share
                 </label>
                 <input
                   id="recipient-wallet"

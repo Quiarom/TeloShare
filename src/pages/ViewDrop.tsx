@@ -173,9 +173,9 @@ const ViewDrop = () => {
           <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary">
             <Lock className="h-8 w-8 text-muted-foreground" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">Share bloqueado</h1>
+          <h1 className="text-2xl font-bold text-foreground">Wallet requerida</h1>
           <p className="mt-2 text-base text-muted-foreground">
-            Este share está bloqueado para una wallet específica. Conectá la wallet a la que fue enviado.
+            Este share está bloqueado para otra wallet. Conectá la wallet a la que fue enviado para poder abrirlo.
           </p>
           <Link
             to="/"
@@ -218,6 +218,15 @@ const ViewDrop = () => {
   return (
     <Layout>
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
+
+        {/* Public notice */}
+        {drop.access_mode === 'public' && (
+          <div className="mb-6 rounded-lg border border-border/60 bg-secondary/20 px-4 py-3">
+            <p className="text-sm text-muted-foreground">
+              Este share es público. Cualquiera con el link puede verlo.
+            </p>
+          </div>
+        )}
 
         {/* Header */}
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

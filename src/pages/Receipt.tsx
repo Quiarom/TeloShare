@@ -112,7 +112,8 @@ const Receipt = () => {
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Detalles del share</h1>
-          <p className="mt-1 text-base text-muted-foreground">{drop.title}</p>
+          <p className="mt-1 text-base text-muted-foreground">Información del envío.</p>
+          <p className="mt-2 text-sm text-muted-foreground/60">{drop.title}</p>
         </div>
 
         {/* Solana proof status */}
@@ -229,6 +230,11 @@ const Receipt = () => {
             </div>
           )}
         </div>
+
+        {/* Explanation */}
+        <p className="mt-4 text-xs text-muted-foreground/50">
+          Estos detalles no guardan el archivo en la cadena. Muestran sender, recipient, huella del contenido, fecha, estado y transacción en Solana cuando esté disponible.
+        </p>
 
         {/* Actions */}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
