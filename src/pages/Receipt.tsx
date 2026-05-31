@@ -233,7 +233,7 @@ const Receipt = () => {
 
         {/* Explanation */}
         <p className="mt-4 text-xs text-muted-foreground/50">
-          Estos detalles no guardan el archivo en la cadena. Muestran sender, recipient, huella del contenido, fecha, estado y transacción en Solana cuando esté disponible.
+          Estos detalles no guardan el archivo en la cadena. Muestran remitente, destinatario, huella del contenido, fecha, estado y transacción en Solana cuando esté disponible.
         </p>
 
         {/* Actions */}

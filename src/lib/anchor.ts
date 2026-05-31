@@ -1,5 +1,5 @@
 /**
- * anchor.ts — ProofDrop on-chain proof recording.
+ * anchor.ts — Te Lo Share on-chain proof recording.
  *
  * TODO: run `anchor build` from the repo root to generate the real IDL at
  *   target/idl/proof_drop.json
@@ -110,7 +110,7 @@ export interface RecordProofParams {
 }
 
 /**
- * Records an on-chain proof for a ProofDrop entry.
+ * Records an on-chain proof for a Te Lo Share entry.
  *
  * Derives the DropAccount PDA using seeds ["drop", drop_id_bytes],
  * then calls the `create_drop` instruction on the proof_drop program.

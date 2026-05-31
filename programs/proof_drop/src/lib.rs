@@ -17,7 +17,7 @@ pub mod proof_drop {
         access_mode: u8,
         recipient: Pubkey,
     ) -> Result<()> {
-        require!(drop_id.len() == 36, ProofDropError::InvalidDropId);
+        require!(drop_id.len() == 36, TeLoShareError::InvalidDropId);
 
         let account = &mut ctx.accounts.drop_account;
         let mut id_bytes = [0u8; 36];
@@ -47,7 +47,7 @@ pub mod proof_drop {
         let signer_key = ctx.accounts.signer.key();
         require!(
             signer_key == account.sender || signer_key == account.recipient,
-            ProofDropError::Unauthorized
+            TeLoShareError::Unauthorized
         );
         account.status = 1; // opened
         Ok(())
@@ -58,7 +58,7 @@ pub mod proof_drop {
         let account = &mut ctx.accounts.drop_account;
         require!(
             ctx.accounts.signer.key() == account.sender,
-            ProofDropError::Unauthorized
+            TeLoShareError::Unauthorized
         );
         account.status = 2; // expired
         Ok(())
@@ -126,7 +126,7 @@ pub struct DropCreated {
 // ── Errors ──
 
 #[error_code]
-pub enum ProofDropError {
+pub enum TeLoShareError {
     #[msg("Drop ID must be exactly 36 characters (UUID v4 format)")]
     InvalidDropId,
     #[msg("Signer is not authorized to perform this action")]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ProofDrop — Anchor devnet deploy script
+# TeLoShare — Anchor devnet deploy script
 # Run from the repo root: bash scripts/deploy.sh
 set -e
 

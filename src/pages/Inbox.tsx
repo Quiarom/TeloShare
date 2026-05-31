@@ -47,7 +47,7 @@ const Inbox = () => {
         if (!cancelled) setDrops(result);
       } catch (err) {
         if (!cancelled)
-          setError(err instanceof Error ? err.message : 'Failed to load inbox.');
+          setError(err instanceof Error ? err.message : 'No se pudieron cargar tus recibidos.');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -78,6 +78,20 @@ const Inbox = () => {
     return styles[mode] || styles.public;
   };
 
+  const getAccessLabel = (mode: string) => {
+    if (mode === 'public') return 'Link público';
+    if (mode === 'wallet') return 'Solo con wallet';
+    if (mode === 'email') return 'Solo con email';
+    return mode;
+  };
+
+  const getStatusLabel = (status: string) => {
+    if (status === 'active') return 'Activo';
+    if (status === 'opened') return 'Abierto';
+    if (status === 'expired') return 'Expirado';
+    return status;
+  };
+
   const getStatusBadge = (status: string) => {
     if (status === 'opened') return 'border-accent/20 bg-accent/5 text-accent';
     if (status === 'expired') return 'border-yellow-500/20 bg-yellow-500/5 text-yellow-500';
@@ -86,10 +100,10 @@ const Inbox = () => {
 
   const formatRelativeTime = (ts: string) => {
     const seconds = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
-    if (seconds < 60) return 'just now';
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-    return `${Math.floor(seconds / 86400)}d ago`;
+    if (seconds < 60) return 'recién';
+    if (seconds < 3600) return `hace ${Math.floor(seconds / 60)} min`;
+    if (seconds < 86400) return `hace ${Math.floor(seconds / 3600)} h`;
+    return `hace ${Math.floor(seconds / 86400)} d`;
   };
 
   if (!connected) {
@@ -100,16 +114,16 @@ const Inbox = () => {
             <Shield className="h-8 w-8 text-primary" />
           </div>
           <h1 className="font-display text-2xl font-bold text-foreground">
-            Connect your wallet
+            Conecta tu wallet
           </h1>
           <p className="mt-2 text-muted-foreground">
-            View drops sent to your wallet by connecting first.
+            Conecta tu wallet para ver los shares que te enviaron.
           </p>
           <button
             onClick={() => setVisible(true)}
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-primary/90"
           >
-            Connect Wallet
+            Conectar wallet
           </button>
         </div>
       </Layout>
@@ -146,7 +160,7 @@ const Inbox = () => {
             </p>
           </div>
           <div className="rounded-xl border border-border/50 bg-card/40 p-4">
-            <p className="text-xs text-muted-foreground">Unread</p>
+            <p className="text-xs text-muted-foreground">Sin abrir</p>
             <p className="mt-1 font-display text-2xl font-bold text-foreground">
               {drops.filter((d) => d.status === 'active').length}
             </p>
@@ -163,7 +177,7 @@ const Inbox = () => {
 
         {error && !loading && (
           <ErrorMessage
-            title="Failed to load inbox"
+            title="No se pudieron cargar tus recibidos"
             message={error}
             showHomeLink={false}
           />
@@ -199,10 +213,10 @@ const Inbox = () => {
                           </Link>
                           <div className="mt-1 flex flex-wrap items-center gap-2">
                             <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${getAccessBadge(drop.access_mode)}`}>
-                              {drop.access_mode}
+                              {getAccessLabel(drop.access_mode)}
                             </span>
                             <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${getStatusBadge(drop.status)}`}>
-                              {drop.status}
+                              {getStatusLabel(drop.status)}
                             </span>
                             <span className="flex items-center gap-1 text-xs text-muted-foreground/60">
                               <Clock className="h-3 w-3" />
@@ -215,8 +229,8 @@ const Inbox = () => {
                           <Link
                             to={`/receipt/${drop.id}`}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"
-                            title="View receipt"
-                            aria-label="View receipt"
+                            title="Ver detalles"
+                            aria-label="Ver detalles"
                           >
                             <Fingerprint className="h-3.5 w-3.5" />
                           </Link>
@@ -226,8 +240,8 @@ const Inbox = () => {
                               handleCopy(`${window.location.origin}/drop/${drop.id}`, drop.id);
                             }}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"
-                            title="Copy link"
-                            aria-label="Copy drop link"
+                            title="Copiar link"
+                            aria-label="Copiar link del share"
                           >
                             {copied === drop.id ? (
                               <Check className="h-3.5 w-3.5 text-accent" />
@@ -238,8 +252,8 @@ const Inbox = () => {
                           <Link
                             to={`/drop/${drop.id}`}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"
-                            title="View drop"
-                            aria-label="View drop"
+                            title="Abrir share"
+                            aria-label="Abrir share"
                           >
                             <ArrowUpRight className="h-3.5 w-3.5" />
                           </Link>
@@ -258,7 +272,7 @@ const Inbox = () => {
                         <div className="mt-1 flex items-center gap-1.5">
                           <InboxIcon className="h-3 w-3 text-muted-foreground/40" />
                           <span className="font-mono text-[11px] text-muted-foreground/50">
-                            from {drop.sender_wallet.slice(0, 6)}...{drop.sender_wallet.slice(-4)}
+                            de {drop.sender_wallet.slice(0, 6)}...{drop.sender_wallet.slice(-4)}
                           </span>
                         </div>
                       )}

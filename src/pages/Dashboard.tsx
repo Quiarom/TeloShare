@@ -51,7 +51,7 @@ const Dashboard = () => {
       } catch (err) {
         if (!cancelled)
           setError(
-            err instanceof Error ? err.message : 'Failed to load drops.'
+            err instanceof Error ? err.message : 'No se pudieron cargar tus shares.'
           );
       } finally {
         if (!cancelled) setLoading(false);
@@ -97,10 +97,24 @@ const Dashboard = () => {
     const seconds = Math.floor(
       (Date.now() - new Date(ts).getTime()) / 1000
     );
-    if (seconds < 60) return 'just now';
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-    return `${Math.floor(seconds / 86400)}d ago`;
+    if (seconds < 60) return 'recién';
+    if (seconds < 3600) return `hace ${Math.floor(seconds / 60)} min`;
+    if (seconds < 86400) return `hace ${Math.floor(seconds / 3600)} h`;
+    return `hace ${Math.floor(seconds / 86400)} d`;
+  };
+
+  const getAccessLabel = (mode: string) => {
+    if (mode === 'public') return 'Link público';
+    if (mode === 'wallet') return 'Solo con wallet';
+    if (mode === 'email') return 'Solo con email';
+    return mode;
+  };
+
+  const getStatusLabel = (status: string) => {
+    if (status === 'active') return 'Activo';
+    if (status === 'opened') return 'Abierto';
+    if (status === 'expired') return 'Expirado';
+    return status;
   };
 
   const getStatusBadge = (status: string) => {
@@ -120,16 +134,16 @@ const Dashboard = () => {
             <Shield className="h-8 w-8 text-primary" />
           </div>
           <h1 className="font-display text-2xl font-bold text-foreground">
-            Connect your wallet
+            Conecta tu wallet
           </h1>
           <p className="mt-2 text-muted-foreground">
-            View and manage your drops by connecting your Solana wallet.
+            Conecta tu wallet para ver y gestionar tus shares.
           </p>
           <button
             onClick={() => setVisible(true)}
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-primary/90"
           >
-            Connect Wallet
+            Conectar wallet
           </button>
         </div>
       </Layout>
@@ -174,7 +188,7 @@ const Dashboard = () => {
             </p>
           </div>
           <div className="rounded-xl border border-border/50 bg-card/40 p-4">
-            <p className="text-xs text-muted-foreground">Active</p>
+            <p className="text-xs text-muted-foreground">Activos</p>
             <p className="mt-1 font-display text-2xl font-bold text-foreground">
               {drops.filter((d) => d.status === 'active').length}
             </p>
@@ -196,7 +210,7 @@ const Dashboard = () => {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar shares..."
               className="w-full rounded-xl border border-border bg-card/50 py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-colors"
-              aria-label="Search drops"
+              aria-label="Buscar shares"
             />
           </div>
         </div>
@@ -209,7 +223,7 @@ const Dashboard = () => {
         {/* Error */}
         {error && !loading && (
           <ErrorMessage
-            title="Failed to load drops"
+            title="No se pudieron cargar tus shares"
             message={error}
             showHomeLink={false}
           />
@@ -256,14 +270,14 @@ const Dashboard = () => {
                                 drop.access_mode
                               )}`}
                             >
-                              {drop.access_mode}
+                              {getAccessLabel(drop.access_mode)}
                             </span>
                             <span
                               className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${getStatusBadge(
                                 drop.status
                               )}`}
                             >
-                              {drop.status}
+                              {getStatusLabel(drop.status)}
                             </span>
                             <span className="flex items-center gap-1 text-xs text-muted-foreground/60">
                               <Clock className="h-3 w-3" />
@@ -276,8 +290,8 @@ const Dashboard = () => {
                           <Link
                             to={`/receipt/${drop.id}`}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"
-                            title="View receipt"
-                            aria-label="View receipt"
+                            title="Ver detalles"
+                            aria-label="Ver detalles"
                           >
                             <Fingerprint className="h-3.5 w-3.5" />
                           </Link>
@@ -290,8 +304,8 @@ const Dashboard = () => {
                               );
                             }}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"
-                            title="Copy link"
-                            aria-label="Copy drop link"
+                            title="Copiar link"
+                            aria-label="Copiar link del share"
                           >
                             {copied === drop.id ? (
                               <Check className="h-3.5 w-3.5 text-accent" />
@@ -302,8 +316,8 @@ const Dashboard = () => {
                           <Link
                             to={`/drop/${drop.id}`}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"
-                            title="View drop"
-                            aria-label="View drop"
+                            title="Abrir share"
+                            aria-label="Abrir share"
                           >
                             <ArrowUpRight className="h-3.5 w-3.5" />
                           </Link>

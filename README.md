@@ -1,158 +1,213 @@
-# ProofDrop
+# Te Lo Share
 
-**Pastebin + LocalSend for Solana wallets.**
+**Comparte por link. Abre con wallet.**
 
-Drop text, images, or files. Get a shareable link. Record verifiable proof on Solana — the hash of your content, your wallet, and a timestamp — without ever storing the actual content on-chain.
+Te Lo Share es una herramienta web para mandar texto, código, imágenes o archivos en un link. El share puede ser público o abrirse solo con una wallet específica.
 
----
+La prueba en Solana existe como feature adicional para casos donde importa dejar constancia. No es el gancho principal.
 
-## Quick Start
+## Estado actual
 
-### 1. Prerequisites
+MVP demo-ready para Solana Vibe Bootcamp.
 
-- Node.js 18+, pnpm
-- A Supabase project (free tier works)
-- Phantom wallet (or any Solana wallet adapter compatible wallet)
+Funciona en dos modos:
 
-### 2. Clone and install
+- **Modo base**: crear shares, copiar links, abrir contenido, usar acceso por wallet, ver Mis shares, Recibidos y Detalles del share.
+- **Modo con prueba en Solana**: si el programa Anchor está desplegado, los detalles pueden mostrar una transacción en devnet.
 
-```bash
-git clone <repo>
-cd ProofDrop
-pnpm install
-```
+Si el programa no está desplegado o `VITE_PROOFDROP_PROGRAM_ID` está vacío, la app sigue funcionando con fallback.
 
-### 3. Set up environment variables
+## Qué hace
 
-Copy `.env.example` to `.env` and fill in your values:
+- Crea shares con texto, código, imágenes o archivos pequeños.
+- Genera un link para compartir en cualquier app.
+- Permite acceso público o solo con wallet.
+- Calcula SHA-256 del contenido en el navegador.
+- Muestra Mis shares y Recibidos.
+- Muestra Detalles del share: remitente, destinatario, estado, fecha, hash y transacción si existe.
+
+## Qué no es
+
+- No es Google Drive.
+- No es Telegram.
+- No es LocalSend P2P real todavía.
+- No es marketplace.
+- No promete seguridad perfecta ni privacidad absoluta en el MVP.
+
+## Stack
+
+- Vite, React, TypeScript
+- Tailwind CSS
+- Solana Wallet Adapter, Phantom en devnet
+- Supabase DB y Storage
+- Anchor program para prueba opcional
+- Playwright para E2E
+
+## Rutas
+
+| Ruta | Uso |
+| --- | --- |
+| `/` | Landing |
+| `/create` | Crear share |
+| `/drop/:dropId` | Abrir share |
+| `/receipt/:dropId` | Ver detalles del share |
+| `/dashboard` | Mis shares |
+| `/inbox` | Recibidos |
+
+## Arquitectura
+
+Regla central: **contenido fuera de Solana**.
+
+La app no guarda archivos completos en blockchain. Solana solo guarda o referencia prueba: remitente, destinatario opcional, hash del contenido, modo de acceso, timestamp, estado y transacción.
+
+Tabla principal: `drops`.
+
+Campos relevantes:
+
+- `id`
+- `title`
+- `description`
+- `content_type`: `text | image | file`
+- `access_mode`: `public | wallet | email`
+- `sender_wallet`
+- `recipient_wallet`
+- `recipient_email`
+- `content_hash`
+- `text_content`
+- `storage_path`
+- `file_name`
+- `file_size`
+- `status`: `active | opened | expired`
+- `expires_at`
+- `solana_tx`
+- `created_at`
+- `opened_at`
+
+Migrations:
+
+- `supabase/migrations/1780097341-create_drops_table.sql`
+- `supabase/migrations/1780097783-create_drops_storage_bucket.sql`
+
+## Seguridad MVP
+
+El acceso por wallet del MVP usa header `x-wallet-address` desde el cliente. Sirve para demo, no para producción.
+
+Producción debe verificar firma de wallet en una Edge Function, emitir JWT corto y hacer que RLS dependa de claims verificados.
+
+## Variables de entorno
 
 ```bash
 cp .env.example .env
 ```
 
-Get your values from [supabase.com](https://supabase.com) → your project → **Settings → API**:
-
-- `VITE_SUPABASE_URL` → Project URL
-- `VITE_SUPABASE_ANON_KEY` → anon public key
-
-### 4. Supabase setup
-
-#### Database table
-
-Run this SQL in your Supabase SQL editor (Dashboard → SQL Editor):
-
-```sql
-create table drops (
-  id uuid primary key default gen_random_uuid(),
-  title text not null,
-  description text,
-  content_type text not null check (content_type in ('text', 'image', 'file')),
-  access_mode text not null default 'public' check (access_mode in ('public', 'wallet', 'email')),
-  sender_wallet text not null,
-  recipient_wallet text,
-  recipient_email text,
-  content_hash text not null,
-  text_content text,
-  storage_path text,
-  file_name text,
-  file_size bigint,
-  status text not null default 'active' check (status in ('active', 'opened', 'expired')),
-  expires_at timestamptz,
-  solana_tx text,
-  ai_summary text,
-  ai_category text,
-  opened_at timestamptz,
-  created_at timestamptz not null default now()
-);
+```bash
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
+VITE_SOLANA_RPC_URL=https://api.devnet.solana.com
+VITE_PROOFDROP_PROGRAM_ID=
 ```
 
-#### Storage bucket
+`VITE_PROOFDROP_PROGRAM_ID` puede quedar vacío para modo base.
 
-1. Go to **Storage** in your Supabase dashboard.
-2. Create a new bucket named **`drops`**.
-3. Set bucket visibility to **Private** (default).
-4. Add a storage policy to allow authenticated/anon uploads (for MVP, open policy is fine):
-
-```sql
--- Allow anyone to upload
-create policy "allow uploads" on storage.objects
-  for insert with check (bucket_id = 'drops');
-
--- Allow anyone to read (signed URLs handle access control)
-create policy "allow reads" on storage.objects
-  for select using (bucket_id = 'drops');
-```
-
-#### Row Level Security (optional for MVP)
-
-The app passes the connected wallet via `x-wallet-address` header. For production, replace with proper JWT-based wallet verification.
-
-### 5. Run locally
+## Setup local
 
 ```bash
+pnpm install
+supabase link --project-ref <project-ref>
+supabase db push
 pnpm dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173).
+Abrir:
 
----
-
-## Architecture
-
-```
-Browser                  Supabase                  Solana (devnet)
-  │                          │                           │
-  │── SHA-256(content) ──▶   │                           │
-  │── INSERT drop row ──▶    │                           │
-  │── upload file ──────▶    │ Storage (private bucket)  │
-  │                          │                           │
-  │── recordProof() ─────────────────────────────────▶  │
-  │   (sends hash + wallet + drop_id to Anchor program)  │
-  │◀─ tx signature ──────────────────────────────────── │
-  │── UPDATE solana_tx ──▶   │                           │
+```text
+http://localhost:5173
 ```
 
-**Content never touches the blockchain.** Only the SHA-256 hash, sender wallet, optional recipient wallet, and timestamp are stored on-chain.
+## Scripts
 
----
+```bash
+pnpm dev
+pnpm build
+pnpm lint
+pnpm preview
+pnpm test:e2e
+pnpm test:e2e:ui
+pnpm test:e2e:report
+```
 
-## Deploying the Anchor Program
+## Programa Anchor
 
-The Anchor program (`programs/proof_drop`) handles on-chain proof. **The app works without it** — on-chain proof just won't be recorded until deployed.
+Ruta técnica:
+
+```text
+programs/proof_drop
+```
+
+Deploy devnet:
 
 ```bash
 bash scripts/deploy.sh
 ```
 
-See `scripts/deploy.sh` for manual steps and what to update after deploy.
+Después del deploy:
 
-Prerequisites for Anchor deploy:
+1. Copiar program ID a `VITE_PROOFDROP_PROGRAM_ID`.
+2. Reiniciar frontend.
+3. Crear un share y confirmar que Detalles muestra transacción.
+
+## Demo sugerida
+
+Ver `docs/DEMO.md`.
+
+Flujo corto:
+
+1. Abrir Te Lo Share.
+2. Conectar wallet.
+3. Crear un share público de texto.
+4. Copiar y abrir link.
+5. Crear share de archivo solo con wallet.
+6. Probar bloqueo con wallet incorrecta o sin wallet.
+7. Abrir con wallet correcta.
+8. Mostrar Detalles del share como feature secundaria.
+
+## Deploy
+
+Frontend (Vercel u hosting estático):
 
 ```bash
-# Install Solana CLI
-sh -c "$(curl -sSfL https://release.solana.com/v1.18.0/install)"
-
-# Install Anchor CLI
-cargo install --git https://github.com/coral-xyz/anchor --tag v0.30.0 anchor-cli
-
-# Fund your devnet wallet
-solana airdrop 2
+pnpm build
+# Subir dist/ al hosting estático elegido (Vercel, Netlify, Cloudflare Pages).
+# Configurar variables de entorno en el dashboard del hosting:
+#   VITE_SUPABASE_URL
+#   VITE_SUPABASE_ANON_KEY
+#   VITE_SOLANA_RPC_URL
+#   VITE_PROOFDROP_PROGRAM_ID   (opcional)
 ```
 
----
+Anchor (devnet, opcional):
 
-## Demo Flow
+```bash
+bash scripts/deploy.sh
+# Copiar el program ID retornado a VITE_PROOFDROP_PROGRAM_ID y redeploy del front.
+```
 
-1. Connect Phantom wallet (devnet)
-2. Go to **New Drop**
-3. Paste text or upload a file
-4. Choose access: Public / Wallet Gate / Email Gate
-5. Click **Drop & Prove**
-6. Share the link
-7. View the **Receipt** for proof details
+Supabase:
 
----
+```bash
+supabase link --project-ref <project-ref>
+supabase db push
+```
 
-## Known Issues / TODO
+## Limitaciones conocidas
 
-See `TODO.md` for production gaps.
+- Auth por wallet vía header `x-wallet-address` — solo demo, no producción.
+- Anchor program opcional; sin deploy, la app corre en modo base y la prueba on-chain queda en pending.
+- E2E lint actual tiene warnings y errores menores en componentes shadcn/ui vendored.
+- Bundle no está code-splitted (chunk > 500 kB) — aceptable para demo, optimizar para producción.
+
+## Próximos pasos
+
+- Verificación server-side con firma de wallet + JWT.
+- Code splitting del bundle.
+- E2E completo en CI.

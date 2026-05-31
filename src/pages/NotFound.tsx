@@ -13,7 +13,7 @@ const NotFound = () => {
           404
         </h1>
         <p className="mt-2 text-muted-foreground">
-          This drop doesn't exist — or it's been removed.
+          Este share no existe o fue removido.
         </p>
         <Link
           to="/"

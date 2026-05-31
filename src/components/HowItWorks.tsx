@@ -1,112 +1,82 @@
 import { useState, useEffect, useCallback, memo } from 'react';
-import { Upload, Lock, Key, Shield, Code, FileText, Check, Copy, ExternalLink, Mail } from 'lucide-react';
+import { Upload, Lock, Key, FileText, Check, Copy, Link2, Mail, ExternalLink, Shield, Code } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const AUTO_ADVANCE_MS = 5000;
-
-// ── Isolated demo panels — never cause parent re-renders ──────────────────
-
+const AUTO_ADVANCE_MS = 5800;
 const DEMO_URL = 'te-lo-share.app/s/xK9m2p';
+const DEMO_SNIPPET = `const entrega = {
+  archivo: "pitch-final.pdf",
+  equipo: "Vibe Bootcamp"
+};`;
 
-const CreateDemo = memo(function CreateDemo() {
+type AccessMode = 'public' | 'wallet' | 'email';
+
+const CreateShareDemo = memo(function CreateShareDemo() {
   const [chars, setChars] = useState(0);
   const [showUrl, setShowUrl] = useState(false);
-  const [urlChars, setUrlChars] = useState(0);
   const [copied, setCopied] = useState(false);
-  const snippet = `function saludar(nombre) {\n  return "Hola, " + nombre;\n}`;
 
   useEffect(() => {
     setChars(0);
     setShowUrl(false);
-    setUrlChars(0);
     setCopied(false);
 
-    // Type the snippet at relaxed pace
-    const typeInterval = setInterval(() => {
-      setChars((c) => {
-        if (c >= snippet.length) {
-          clearInterval(typeInterval);
-          // After snippet is done, wait then show URL
-          setTimeout(() => {
-            setShowUrl(true);
-            let u = 0;
-            const urlInterval = setInterval(() => {
-              u++;
-              setUrlChars(u);
-              if (u >= DEMO_URL.length) {
-                clearInterval(urlInterval);
-                // Auto-copy flash after URL finishes
-                setTimeout(() => setCopied(true), 600);
-              }
-            }, 40);
-          }, 700);
-          return c;
-        }
-        return c + 1;
-      });
-    }, 45);
+    let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+    let showTimer: ReturnType<typeof setTimeout> | undefined;
 
-    return () => clearInterval(typeInterval);
+    const typeInterval = setInterval(() => {
+      setChars((count) => {
+        if (count >= DEMO_SNIPPET.length) {
+          clearInterval(typeInterval);
+          showTimer = setTimeout(() => {
+            setShowUrl(true);
+            copiedTimer = setTimeout(() => setCopied(true), 700);
+          }, 500);
+          return count;
+        }
+        return count + 1;
+      });
+    }, 30);
+
+    return () => {
+      clearInterval(typeInterval);
+      if (showTimer) clearTimeout(showTimer);
+      if (copiedTimer) clearTimeout(copiedTimer);
+    };
   }, []);
 
   return (
-    <div className="flex flex-col gap-3 p-6">
-      {/* Code textarea mock */}
-      <div className="rounded-xl border border-border bg-card/60 p-4">
-        <div className="mb-2 flex items-center gap-2">
-          <Code className="h-3.5 w-3.5 text-primary/60" />
-          <span className="font-mono text-[11px] text-muted-foreground/50">código</span>
+    <div className="flex flex-col gap-4 p-6">
+      <div className="rounded-xl border border-border bg-background p-4">
+        <div className="mb-3 flex items-center gap-2">
+          <Code className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+          <span className="text-xs font-medium text-muted-foreground">Contenido</span>
         </div>
-        <pre className="min-h-[64px] font-mono text-[12px] leading-relaxed text-foreground/80 whitespace-pre-wrap break-all">
-          {snippet.slice(0, chars)}
-          {chars < snippet.length && (
-            <span className="animate-pulse opacity-80">▌</span>
-          )}
+        <pre className="min-h-[88px] whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-foreground/90">
+          {DEMO_SNIPPET.slice(0, chars)}
+          {chars < DEMO_SNIPPET.length && <span className="animate-pulse opacity-70">▌</span>}
         </pre>
       </div>
 
-      {/* Upload row */}
-      <div className="flex items-center gap-2 rounded-xl border border-dashed border-border/60 px-4 py-2.5 text-xs text-muted-foreground/40">
-        <Upload className="h-3.5 w-3.5" />
-        Adjuntar archivo o imagen
-      </div>
-
-      {/* Create button — pulses when snippet done */}
-      <motion.button
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
-        animate={chars >= snippet.length && !showUrl ? { scale: [1, 1.03, 1] } : {}}
-        transition={{ duration: 0.4, delay: 0.2 }}
-      >
+      <button type="button" className="rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
         Crear share
-      </motion.button>
+      </button>
 
-      {/* Generated URL — appears after button */}
       <AnimatePresence>
         {showUrl && (
           <motion.div
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 200, damping: 22 }}
-            className="rounded-xl border border-accent/25 bg-accent/5 px-4 py-3"
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.22 }}
+            className="rounded-xl border border-accent/30 bg-accent/5 px-4 py-3"
           >
-            <p className="mb-1.5 text-[10px] uppercase tracking-wider text-muted-foreground/50">
-              Enlace del share
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
+              Link listo
             </p>
             <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-[12px] text-accent">
-                {DEMO_URL.slice(0, urlChars)}
-                {urlChars < DEMO_URL.length && (
-                  <span className="animate-pulse opacity-80">▌</span>
-                )}
-              </span>
-              <motion.div
-                animate={copied ? { scale: [1, 1.2, 1] } : {}}
-                transition={{ duration: 0.3 }}
-              >
-                {copied
-                  ? <Check className="h-3.5 w-3.5 text-accent" />
-                  : <Copy className="h-3.5 w-3.5 text-muted-foreground/40" />}
-              </motion.div>
+              <span className="truncate font-mono text-sm text-foreground/90">{DEMO_URL}</span>
+              {copied ? <Check className="h-4 w-4 text-accent" /> : <Copy className="h-4 w-4 text-muted-foreground" />}
             </div>
           </motion.div>
         )}
@@ -115,12 +85,10 @@ const CreateDemo = memo(function CreateDemo() {
   );
 });
 
-type AccessMode = 'public' | 'wallet' | 'email';
-
-const ACCESS_MODES: { id: AccessMode; label: string; Icon: typeof ExternalLink }[] = [
-  { id: 'public', label: 'Link público', Icon: ExternalLink },
-  { id: 'wallet', label: 'Solo con wallet', Icon: Lock },
-  { id: 'email', label: 'Solo con email', Icon: Mail },
+const ACCESS_MODES: { id: AccessMode; label: string; Icon: typeof Link2 }[] = [
+  { id: 'public', label: 'Público', Icon: Link2 },
+  { id: 'wallet', label: 'Wallet', Icon: Lock },
+  { id: 'email', label: 'Email', Icon: Mail },
 ];
 
 const AccessDemo = memo(function AccessDemo() {
@@ -128,81 +96,52 @@ const AccessDemo = memo(function AccessDemo() {
 
   useEffect(() => {
     setActive('public');
-    const t1 = setTimeout(() => setActive('wallet'), 1400);
-    const t2 = setTimeout(() => setActive('email'), 2900);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
+    const wTimer = setTimeout(() => setActive('wallet'), 1500);
+    const eTimer = setTimeout(() => setActive('email'), 3200);
+    return () => { clearTimeout(wTimer); clearTimeout(eTimer); };
   }, []);
 
   return (
-    <div className="flex flex-col gap-3 p-6">
+    <div className="flex flex-col gap-4 p-6">
       <div className="grid grid-cols-3 gap-2">
-        {ACCESS_MODES.map(({ id, label, Icon }) => (
-          <motion.button
-            key={id}
-            onClick={() => setActive(id)}
-            animate={{
-              borderColor: active === id ? 'rgb(var(--primary) / 0.6)' : 'rgb(var(--border) / 1)',
-              backgroundColor: active === id ? 'rgb(var(--primary) / 0.06)' : 'transparent',
-            }}
-            transition={{ duration: 0.25 }}
-            className="flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-center"
-          >
-            <Icon className="h-4 w-4 text-muted-foreground" />
-            <span className="text-[10px] font-medium text-foreground/80 leading-tight">{label}</span>
-          </motion.button>
-        ))}
+        {ACCESS_MODES.map(({ id, label, Icon }) => {
+          const selected = active === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActive(id)}
+              className={`flex flex-col items-center gap-2 rounded-xl border px-3 py-4 transition-colors ${
+                selected ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-secondary'
+              }`}
+            >
+              <Icon className={`h-4 w-4 ${selected ? 'text-primary' : 'text-muted-foreground'}`} aria-hidden="true" />
+              <span className={`text-xs font-medium ${selected ? 'text-foreground' : 'text-muted-foreground'}`}>{label}</span>
+            </button>
+          );
+        })}
       </div>
 
       <AnimatePresence mode="wait">
         {active === 'public' && (
-          <motion.div
-            key="public-info"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.2 }}
-            className="rounded-xl border border-border/60 bg-card/50 px-4 py-3"
-          >
-            <div className="flex items-center gap-2 mb-1.5">
-              <ExternalLink className="h-3.5 w-3.5 text-primary/60" />
-              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-wider">Acceso público</p>
-            </div>
-            <p className="font-mono text-[11px] text-accent/80">te-lo-share.app/s/xK9m2p</p>
-            <p className="mt-2 text-[10px] text-muted-foreground/60">Cualquiera con el link puede verlo.</p>
+          <motion.div key="public" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="rounded-xl border border-border bg-background px-4 py-3.5">
+            <p className="text-xs font-semibold text-muted-foreground">Acceso público</p>
+            <p className="mt-2 font-mono text-sm text-foreground/90">{DEMO_URL}</p>
+            <p className="mt-2 text-xs text-muted-foreground">Cualquiera con el link puede verlo.</p>
           </motion.div>
         )}
         {active === 'wallet' && (
-          <motion.div
-            key="wallet-input"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.2 }}
-            className="rounded-xl border border-border/60 bg-card/50 px-4 py-3"
-          >
-            <div className="flex items-center gap-2 mb-1.5">
-              <Lock className="h-3.5 w-3.5 text-primary/60" />
-              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-wider">Dirección de la wallet</p>
-            </div>
-            <p className="font-mono text-[11px] text-muted-foreground/60">7xKX...m9Dp</p>
-            <p className="mt-2 text-[10px] text-primary/60">Solo esta wallet podrá abrir el share.</p>
+          <motion.div key="wallet" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="rounded-xl border border-primary/40 bg-primary/5 px-4 py-3.5">
+            <p className="text-xs font-semibold text-primary">Wallet permitida</p>
+            <p className="mt-2 font-mono text-sm text-foreground/90">7xKX…m9Dp</p>
+            <p className="mt-2 text-xs text-muted-foreground">Si no coincide, no entra.</p>
           </motion.div>
         )}
         {active === 'email' && (
-          <motion.div
-            key="email-input"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.2 }}
-            className="rounded-xl border border-border/60 bg-card/50 px-4 py-3"
-          >
-            <div className="flex items-center gap-2 mb-1.5">
-              <Mail className="h-3.5 w-3.5 text-primary/60" />
-              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-wider">Correo electrónico</p>
-            </div>
-            <p className="font-mono text-[11px] text-muted-foreground/60">contacto@ejemplo.com</p>
-            <p className="mt-2 text-[10px] text-primary/60">Solo este correo podrá abrir el share.</p>
+          <motion.div key="email" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="rounded-xl border border-accent/40 bg-accent/5 px-4 py-3.5">
+            <p className="text-xs font-semibold text-accent">Email permitido</p>
+            <p className="mt-2 font-mono text-sm text-foreground/90">equipo@demo.dev</p>
+            <p className="mt-2 text-xs text-muted-foreground">Útil cuando el flujo lo necesita.</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -211,57 +150,45 @@ const AccessDemo = memo(function AccessDemo() {
 });
 
 const OpenDemo = memo(function OpenDemo() {
-  const [step, setStep] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected');
+  const [step, setStep] = useState<'blocked' | 'connecting' | 'open'>('blocked');
 
   useEffect(() => {
-    setStep('disconnected');
-    const t1 = setTimeout(() => setStep('connecting'), 900);
-    const t2 = setTimeout(() => setStep('connected'), 2000);
+    setStep('blocked');
+    const t1 = setTimeout(() => setStep('connecting'), 1100);
+    const t2 = setTimeout(() => setStep('open'), 2300);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, []);
 
   return (
-    <div className="flex flex-col items-center justify-center gap-4 p-8 min-h-[260px]">
+    <div className="flex min-h-[280px] flex-col items-center justify-center gap-4 p-6 text-center">
       <AnimatePresence mode="wait">
-        {step === 'disconnected' && (
-          <motion.div
-            key="disc"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="flex flex-col items-center gap-3 text-center"
-          >
+        {step === 'blocked' && (
+          <motion.div key="b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary">
-              <Key className="h-5 w-5 text-muted-foreground" />
+              <Key className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             </div>
-            <p className="text-sm text-muted-foreground">Conecta tu wallet para abrir este share.</p>
-            <div className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-muted-foreground">
-              Conectar wallet
+            <div>
+              <p className="text-sm font-semibold text-foreground">Wallet requerida</p>
+              <p className="mt-1 max-w-[28ch] text-xs leading-5 text-muted-foreground">Conecta la wallet correcta para abrir este share.</p>
             </div>
           </motion.div>
         )}
         {step === 'connecting' && (
-          <motion.div
-            key="conn"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
+          <motion.div key="c" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-3">
             <div className="h-8 w-8 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-            <p className="text-xs text-muted-foreground">Conectando...</p>
+            <p className="text-xs text-muted-foreground">Conectando…</p>
           </motion.div>
         )}
-        {step === 'connected' && (
-          <motion.div
-            key="open"
-            initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 200, damping: 20 }}
-            className="flex w-full flex-col items-center gap-3"
-          >
-            <div className="flex w-full items-center gap-2 rounded-xl border border-accent/20 bg-accent/5 px-4 py-2.5">
-              <Check className="h-4 w-4 text-accent" />
-              <span className="font-mono text-xs text-accent">7xKX...m9Dp</span>
+        {step === 'open' && (
+          <motion.div key="o" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.24 }} className="w-full max-w-sm space-y-3">
+            <div className="flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/5 px-4 py-3">
+              <Check className="h-4 w-4 text-accent" aria-hidden="true" />
+              <span className="font-mono text-xs text-accent">7xKX…m9Dp</span>
             </div>
-            <button className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
-              Abrir share
-            </button>
+            <div className="rounded-xl border border-border bg-background p-4 text-left">
+              <p className="text-sm font-semibold text-foreground">pitch-final.pdf</p>
+              <p className="mt-1 text-xs text-muted-foreground">Archivo abierto con wallet correcta.</p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -271,97 +198,65 @@ const OpenDemo = memo(function OpenDemo() {
 
 const DetailsDemo = memo(function DetailsDemo() {
   const fields = [
-    { label: 'Remitente', value: '7xKX...m9Dp' },
-    { label: 'Destinatario', value: 'BkiQ...K274' },
+    { label: 'Remitente', value: '9tQ2…A41x' },
+    { label: 'Destinatario', value: '7xKX…m9Dp' },
     { label: 'Estado', value: 'abierto', accent: true },
-    { label: 'Huella', value: 'e3b0c442...', mono: true },
+    { label: 'Huella', value: 'b4f1c8a9…', mono: true },
   ];
+
   return (
-    <div className="flex flex-col gap-2 p-6">
-      <div className="mb-1 flex items-center gap-2">
-        <Shield className="h-4 w-4 text-accent" />
-        <span className="text-xs font-medium text-accent">Prueba registrada en Solana.</span>
+    <div className="flex flex-col gap-4 p-6">
+      <div className="rounded-xl border border-border bg-background">
+        <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+          <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <span className="text-sm font-semibold text-foreground">Detalles del share</span>
+        </div>
+        <div className="divide-y divide-border/60">
+          {fields.map(({ label, value, accent, mono }) => (
+            <div key={label} className="flex items-center justify-between px-4 py-3">
+              <span className="text-xs text-muted-foreground">{label}</span>
+              <span className={`text-sm ${mono ? 'font-mono text-foreground/90' : accent ? 'font-semibold text-accent' : 'text-foreground/90'}`}>{value}</span>
+            </div>
+          ))}
+        </div>
       </div>
-      <div className="divide-y divide-border/30 rounded-xl border border-border bg-card/60">
-        {fields.map(({ label, value, accent, mono }) => (
-          <div key={label} className="flex items-center justify-between px-4 py-2.5">
-            <span className="text-[11px] text-muted-foreground/60">{label}</span>
-            <span className={`text-[11px] ${mono ? 'font-mono text-primary/70' : accent ? 'font-medium text-accent' : 'text-foreground/70'}`}>
-              {value}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="flex items-center gap-1.5 pt-1">
-        <ExternalLink className="h-3 w-3 text-muted-foreground/40" />
-        <span className="text-[10px] text-muted-foreground/40">explorer.solana.com</span>
+      <div className="flex items-start gap-2 rounded-xl border border-border bg-secondary/40 px-4 py-3">
+        <Shield className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-accent" aria-hidden="true" />
+        <p className="text-xs leading-5 text-muted-foreground">La prueba en Solana aparece solo cuando está disponible. El valor principal sigue siendo el link con acceso.</p>
       </div>
     </div>
   );
 });
 
-// ── Steps data ────────────────────────────────────────────────────────────
-
 const steps = [
-  {
-    id: 'create',
-    number: '01',
-    icon: Upload,
-    title: 'Los equipos comparten todo por chat.',
-    description: 'Mandas un snippet por Discord. Un PDF por Telegram. Una captura por WhatsApp. Un build por Drive. Después nadie sabe cuál era el link bueno.',
-    Demo: CreateDemo,
-  },
-  {
-    id: 'access',
-    number: '02',
-    icon: Lock,
-    title: 'Crea un share para tu equipo.',
-    description: 'Pega código, sube una imagen o adjunta un archivo. Te Lo Share lo convierte en un link limpio para mandar donde ya estás hablando.',
-    Demo: AccessDemo,
-  },
-  {
-    id: 'open',
-    number: '03',
-    icon: Key,
-    title: 'Que lo abra la wallet correcta.',
-    description: 'Hazlo público si es algo rápido. O bloquéalo para una wallet específica. Si la wallet no coincide, no entra.',
-    Demo: OpenDemo,
-  },
-  {
-    id: 'details',
-    number: '04',
-    icon: FileText,
-    title: 'Pensado para builders Solana.',
-    description: 'Úsalo en hackathons, comunidades Web3, equipos pequeños y proyectos donde la wallet ya es parte del flujo.',
-    Demo: DetailsDemo,
-  },
+  { id: 'create', number: '01', icon: Upload, title: 'Creas un share.', description: 'Pega texto, sube una imagen o adjunta un archivo. Te Lo Share lo convierte en un link limpio para mandar donde quieras.', Demo: CreateShareDemo },
+  { id: 'access', number: '02', icon: Lock, title: 'Decides quién lo abre.', description: 'Déjalo público si es algo rápido. O bloquéalo para una wallet específica si el acceso importa.', Demo: AccessDemo },
+  { id: 'open', number: '03', icon: Key, title: 'Sin cuentas raras.', description: 'La wallet funciona como llave. Conectas, abres y sigues.', Demo: OpenDemo },
+  { id: 'details', number: '04', icon: FileText, title: 'Quedan los detalles.', description: 'Cada share muestra remitente, destinatario, fecha, estado, huella y prueba en Solana cuando esté disponible.', Demo: DetailsDemo },
 ];
-
-// ── Main component ────────────────────────────────────────────────────────
 
 const HowItWorks = () => {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
 
-  const advance = useCallback(() => {
-    setActive((i) => (i + 1) % steps.length);
+  const handleSelect = useCallback((index: number) => {
+    setActive(index);
     setProgress(0);
   }, []);
 
-  // Auto-advance ticker
   useEffect(() => {
     if (paused) return;
-    const tick = 50; // ms
-    const steps_count = AUTO_ADVANCE_MS / tick;
+    const tick = 50;
+    const total = AUTO_ADVANCE_MS / tick;
     let frame = 0;
 
     const id = setInterval(() => {
-      frame++;
-      setProgress((frame / steps_count) * 100);
-      if (frame >= steps_count) {
+      frame += 1;
+      setProgress((frame / total) * 100);
+      if (frame >= total) {
         frame = 0;
-        setActive((i) => (i + 1) % steps.length);
+        setActive((index) => (index + 1) % steps.length);
         setProgress(0);
       }
     }, tick);
@@ -369,92 +264,74 @@ const HowItWorks = () => {
     return () => clearInterval(id);
   }, [paused, active]);
 
-  const handleSelect = (i: number) => {
-    setActive(i);
-    setProgress(0);
-  };
-
   const ActiveDemo = steps[active].Demo;
 
   return (
-    <section id="how-it-works" className="relative border-t border-border/30">
-      <div className="mx-auto max-w-7xl px-4 py-32 sm:px-6 lg:px-8">
-
-        {/* Section header */}
+    <section id="how-it-works" className="relative border-t border-border">
+      <div className="mx-auto max-w-[1480px] px-6 py-24 lg:px-10 lg:py-32">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-60px' }}
-          transition={{ type: 'spring', stiffness: 80, damping: 18 }}
-          className="mb-16"
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-16 max-w-3xl"
         >
-          <span className="mb-4 inline-block text-xs font-semibold uppercase tracking-widest text-primary">
-            Cómo funciona
-          </span>
-          <h2 className="font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-            Para builders que comparten en serio.
+          <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-primary">Cómo funciona</p>
+          <h2 className="font-display text-4xl font-bold leading-tight tracking-[-0.03em] text-foreground sm:text-5xl">
+            De archivo regado a link claro.
           </h2>
-          <p className="mt-4 max-w-[55ch] text-lg text-muted-foreground">
-            Sin perder links en el chat ni depender de herramientas que no entienden de wallets.
+          <p className="mt-5 max-w-[62ch] text-lg leading-relaxed text-muted-foreground">
+            Mandas cosas por WhatsApp, Telegram, Discord o DM. Después nadie sabe cuál era el link bueno. Te Lo Share ordena ese flujo en cuatro pasos.
           </p>
         </motion.div>
 
-        {/* Tabs + Demo grid */}
         <div
-          className="grid grid-cols-1 gap-10 md:grid-cols-[1fr_1.2fr]"
+          className="grid grid-cols-1 gap-8 lg:grid-cols-[0.85fr_1.15fr]"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
-          {/* Left — tab list */}
-          <div className="flex flex-col gap-1">
-            {steps.map((step, i) => {
-              const isActive = active === i;
+          <div className="flex flex-col gap-3">
+            {steps.map((step, index) => {
+              const selected = active === index;
               const Icon = step.icon;
               return (
                 <button
                   key={step.id}
-                  onClick={() => handleSelect(i)}
-                  className={`group relative flex items-start gap-4 rounded-xl px-5 py-5 text-left transition-colors duration-200 ${
-                    isActive
-                      ? 'bg-card border border-border/60'
-                      : 'hover:bg-card/50'
+                  type="button"
+                  onClick={() => handleSelect(index)}
+                  className={`group relative overflow-hidden rounded-2xl border px-6 py-5 text-left transition-colors ${
+                    selected ? 'border-primary/50 bg-card' : 'border-border bg-card/40 hover:bg-card'
                   }`}
                 >
-                  {/* Step number */}
-                  <span className={`w-8 flex-shrink-0 font-mono text-xs font-bold leading-none transition-colors ${isActive ? 'text-primary/70' : 'text-foreground/20 group-hover:text-foreground/30'}`}>
-                    {step.number}
-                  </span>
-
-                  {/* Icon + text */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Icon className={`h-4 w-4 flex-shrink-0 transition-colors ${isActive ? 'text-primary' : 'text-muted-foreground/40 group-hover:text-muted-foreground/70'}`} />
-                      <span className={`text-base font-semibold transition-colors ${isActive ? 'text-foreground' : 'text-foreground/50 group-hover:text-foreground/70'}`}>
-                        {step.title}
-                      </span>
+                  <div className="flex items-start gap-5">
+                    <span className={`text-sm font-semibold ${selected ? 'text-primary' : 'text-muted-foreground/50'}`}>
+                      {step.number}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1.5 flex items-center gap-2">
+                        <Icon className={`h-4 w-4 ${selected ? 'text-primary' : 'text-muted-foreground'}`} aria-hidden="true" />
+                        <span className={`text-base font-semibold ${selected ? 'text-foreground' : 'text-foreground/70'}`}>
+                          {step.title}
+                        </span>
+                      </div>
+                      <AnimatePresence initial={false}>
+                        {selected && (
+                          <motion.p
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="overflow-hidden text-sm leading-6 text-muted-foreground"
+                          >
+                            {step.description}
+                          </motion.p>
+                        )}
+                      </AnimatePresence>
                     </div>
-                    <AnimatePresence>
-                      {isActive && (
-                        <motion.p
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          transition={{ duration: 0.2 }}
-                          className="text-sm leading-relaxed text-muted-foreground overflow-hidden"
-                        >
-                          {step.description}
-                        </motion.p>
-                      )}
-                    </AnimatePresence>
                   </div>
-
-                  {/* Progress bar — active tab only */}
-                  {isActive && (
-                    <div className="absolute bottom-0 left-5 right-5 h-[2px] rounded-full bg-border/40 overflow-hidden">
-                      <motion.div
-                        className="h-full rounded-full bg-primary"
-                        style={{ width: `${progress}%` }}
-                      />
+                  {selected && (
+                    <div className="absolute bottom-0 left-0 right-0 h-0.5 overflow-hidden bg-border">
+                      <div className="h-full bg-primary transition-[width]" style={{ width: `${progress}%` }} />
                     </div>
                   )}
                 </button>
@@ -462,25 +339,14 @@ const HowItWorks = () => {
             })}
           </div>
 
-          {/* Right — demo panel */}
-          <div className="sticky top-24 self-start rounded-2xl border border-border/60 bg-card/40 overflow-hidden min-h-[380px]">
-            {/* Mock window chrome */}
-            <div className="flex items-center gap-1.5 border-b border-border/40 bg-card/60 px-4 py-3">
-              <div className="h-2.5 w-2.5 rounded-full bg-destructive/30" />
-              <div className="h-2.5 w-2.5 rounded-full bg-yellow-500/30" />
-              <div className="h-2.5 w-2.5 rounded-full bg-accent/30" />
-              <span className="ml-3 font-mono text-[10px] text-muted-foreground/30">
-                te-lo-share.app
-              </span>
-            </div>
-
+          <div className="surface-card sticky top-24 self-start overflow-hidden rounded-2xl">
             <AnimatePresence mode="wait">
               <motion.div
-                key={active}
+                key={steps[active].id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.22, ease: 'easeOut' }}
+                transition={{ duration: 0.22 }}
               >
                 <ActiveDemo />
               </motion.div>

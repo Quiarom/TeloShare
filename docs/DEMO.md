@@ -1,107 +1,70 @@
-# ProofDrop — 90-Second Demo Script
+# Te Lo Share — Demo de 90 segundos
 
-## Setup (before demo)
-- Phantom wallet installed, connected to **Devnet**
-- Have a second wallet address ready (for wallet-gated demo)
-- App running: `pnpm dev` → http://localhost:5173
-- Have a small image or PDF file ready to upload
+Guion cronometrado para grabar en una toma. Total objetivo: **90 s**.
 
----
+## Setup previo
 
-## Script
+- Phantom en devnet con saldo mínimo (para fees opcionales).
+- Segunda wallet (Phantom secundaria o Solflare) lista para probar acceso bloqueado.
+- App corriendo: `pnpm dev` → `http://localhost:5173`.
+- Archivo liviano (imagen o PDF < 5 MB) preparado.
+- Snippet corto en portapapeles (5–8 líneas de código).
 
-### 0 — Hook (5s)
-> "What if you could prove you sent exactly this file, to this wallet, at this exact time — without trusting any server?"
+## Guion (90 s)
 
----
+### [0:00–0:08] Hook (8 s)
 
-### 1 — Connect wallet (10s)
-- Click **Connect Wallet** (top right)
-- Select Phantom → Devnet
-- Nav shows: **My Drops** + **Inbox**
+> "Mandamos archivos por WhatsApp, Telegram y Discord. Después nadie sabe cuál era el link bueno. **Te Lo Share** convierte cualquier cosa en un link que solo abre la wallet correcta."
 
----
+### [0:08–0:18] Landing + conectar (10 s)
 
-### 2 — Create public text drop (20s)
-- Click **New Drop**
-- Mode: **Text**
-- Paste any snippet: `console.log("hello ProofDrop")`
-- Access: **Public Link**
-- Click **Drop & Prove**
-- Result screen shows:
-  - Share link
-  - SHA-256 hash
-  - _(if Anchor deployed)_ Solana tx → View on Explorer
+- Abrir `/`.
+- Señalar slogan: **"Comparte por link. Abre con wallet."**
+- Click **Conectar wallet** → aprobar Phantom.
 
-> "The hash was computed in-browser. The content never touched the blockchain."
+### [0:18–0:40] Crear share wallet-gated (22 s) — flujo principal
 
----
+- `/create`.
+- Título: "Entrega final hackathon".
+- Tipo: **Archivo** → subir el PDF/imagen.
+- Acceso: **Solo con wallet** (default).
+- Pegar la wallet de la segunda Phantom.
+- Click **Crear share**.
+- Mostrar pantalla de éxito + huella SHA-256.
+- Click **Copiar link**.
 
-### 3 — Open the drop (10s)
-- Click the share link (or copy + open in new tab)
-- Content visible immediately for public drop
-- Click **Receipt** (top right of drop page)
-- Show: Drop ID, sender wallet, content hash, status, timestamps
+### [0:40–0:55] Bloqueo + apertura (15 s) — payoff wallet-gate
 
----
+- Abrir el link en ventana incógnito (sin wallet) o con wallet incorrecta.
+- Mostrar: **"Wallet requerida"**.
+- Cambiar a la wallet destinataria correcta.
+- Recargar → contenido visible + botón **Descargar**.
 
-### 4 — Create wallet-gated file/image drop (20s)
-- Back to **New Drop**
-- Mode: **File** — drag in an image
-- Access: **Wallet Gate**
-- Recipient: paste the second wallet address
-- Click **Drop & Prove**
-- Copy the share link
+### [0:55–1:15] Detalles + prueba en Solana (20 s) — secundario
 
----
+- Click **Ver detalles** (`/receipt/:id`).
+- Mostrar: remitente, destinatario, huella SHA-256.
+- Si el program está desplegado: mostrar link a Solana Explorer.
+- Si no: la sección de pending aparece y el share sigue funcionando — la prueba on-chain es respaldo, no fricción.
 
-### 5 — Open with wrong wallet (10s)
-- Stay on current wallet → open the link
-- App shows: "This drop is gated to another wallet."
+### [1:15–1:25] Share público rápido (10 s) — cobertura del segundo flujo
 
-- Switch Phantom to the recipient wallet
-- Reload → content appears
-- Status on dashboard/inbox updates to **opened**
+- Volver a `/create` → modo **Texto** → pegar snippet → acceso **Link público** → crear → copiar link.
+- "Cuando es rápido y no importa quién entra, también sirve como link plano."
 
----
+### [1:25–1:30] Cierre (5 s)
 
-### 6 — Show Receipt (10s)
-- Click **Receipt** on the drop page
-- Show all fields: sender, recipient, hash, access mode, status
-- Click **Copy Proof** → JSON proof object copied
-- _(if Anchor deployed)_ Click **View on Solana Explorer**
+> "Un link limpio cuando alcanza. Wallet gate cuando importa. Prueba on-chain cuando suma."
 
----
+## Demo blockers — verificar antes de grabar
 
-### 7 — Close (5s)
-> "Off-chain: content in Supabase, accessible via signed URL. On-chain: the proof — sender wallet, recipient wallet, SHA-256 hash, timestamp. Two systems, one verifiable record."
+1. `.env.example` debe existir con las 4 vars (verificar a mano — denegado por permisos del agent).
+2. `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` cargadas y migrations aplicadas (`supabase db push`).
+3. `VITE_PROOFDROP_PROGRAM_ID` puede quedar vacío — la pantalla de detalles muestra pending sin crashear.
+4. Hacer un dry-run del flujo wallet-gated 1 vez antes de grabar para precargar cachés.
 
----
+## Fallbacks en cámara
 
-## Key talking points
-
-| Claim | Evidence shown |
-|---|---|
-| Content is hashed in-browser | SHA-256 shown before submit |
-| Content never touches blockchain | Receipt shows only hash on-chain |
-| Wallet-gated access works | Wrong wallet blocked, right wallet allowed |
-| Tamper-proof receipt | Copy Proof JSON, verify hash independently |
-| Works without Anchor deploy | Drop creates, receipt loads, warning shown |
-
----
-
-## If Anchor is not deployed
-The app works fully in offchain mode:
-- Drops create normally
-- Receipt loads with: "On-chain proof has not been recorded yet"
-- No crash, no broken UI
-- Deploy later with `bash scripts/deploy.sh`, set `VITE_PROOFDROP_PROGRAM_ID` in `.env`
-
----
-
-## RLS note (for technical audience)
-Supabase RLS enforces access at the database level:
-- Public drops: readable by anyone
-- Wallet-gated: readable only when `x-wallet-address` header matches `recipient_wallet`
-- Sender reads own drops: same header pattern
-- MVP caveat: header is client-supplied (not signed). Production path: Edge Function verifies Ed25519 signature → issues JWT.
+- Si la subida del archivo falla: cambiar a modo **Texto** con el snippet del portapapeles.
+- Si Phantom secundaria no carga: usar la misma wallet y mostrar solo el flujo público + detalles.
+- Si Solana Explorer tarda: enfocar la huella SHA-256 — es el valor demostrable sin depender de red.

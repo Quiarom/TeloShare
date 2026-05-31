@@ -1,5 +1,5 @@
 /**
- * ProofDrop — E2E test suite
+ * TeLoShare — E2E test suite
  *
  * Requires:
  *   - .e2e-wallet.json present (run scripts/e2e-wallet-setup.sh once)

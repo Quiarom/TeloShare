@@ -4,14 +4,14 @@ import { PublicKey, SystemProgram } from '@solana/web3.js';
 import { assert } from 'chai';
 
 // TODO: import generated type after `anchor build`
-// import { ProofDrop } from '../target/types/proof_drop';
+// import { TeLoShare } from '../target/types/proof_drop';
 
 describe('proof_drop', () => {
   const provider = anchor.AnchorProvider.env();
   anchor.setProvider(provider);
 
   // TODO: uncomment after anchor build + IDL generation
-  // const program = anchor.workspace.ProofDrop as Program<ProofDrop>;
+  // const program = anchor.workspace.TeLoShare as Program<TeLoShare>;
 
   it('placeholder — run anchor build first', async () => {
     console.log('Run `anchor build` to generate IDL, then update this test file.');

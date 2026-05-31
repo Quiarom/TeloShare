@@ -1,5 +1,5 @@
 /*
-  # Create drops table for ProofDrop
+  # Create drops table for Te Lo Share
 
   1. New Tables
     - `drops`
