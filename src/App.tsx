@@ -14,6 +14,7 @@ import ViewDrop from './pages/ViewDrop';
 import Dashboard from './pages/Dashboard';
 import Inbox from './pages/Inbox';
 import Receipt from './pages/Receipt';
+import Docs from './pages/Docs';
 
 import '@solana/wallet-adapter-react-ui/styles.css';
 
@@ -40,6 +41,7 @@ const App = () => {
                         <Route path="/dashboard" element={<Dashboard />} />
                         <Route path="/inbox" element={<Inbox />} />
                         <Route path="/receipt/:dropId" element={<Receipt />} />
+                        <Route path="/docs" element={<Docs />} />
                         <Route path="*" element={<NotFound />} />
                     </Routes>
                     <Toaster />

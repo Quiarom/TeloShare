@@ -12,6 +12,7 @@ const Header = () => {
   const navLinks = [
     { to: '/', label: 'Inicio' },
     { to: '/create', label: 'Crear' },
+    { to: '/docs', label: 'Docs' },
     ...(connected ? [{ to: '/dashboard', label: 'Mis shares' }] : []),
     ...(connected ? [{ to: '/inbox', label: 'Recibidos' }] : []),
   ];
