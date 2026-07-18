@@ -171,6 +171,17 @@ Flujo corto:
 7. Abrir con wallet correcta.
 8. Mostrar Detalles del share como feature secundaria.
 
+## Specs Driven Development (SDD)
+
+Plan de evolución de MVP a SaaS en:
+
+- `docs/sdd/README.md`
+- `docs/sdd/template-spec.md`
+- `docs/sdd/specs/spec-0-product-strategy-icp.md`
+- `docs/sdd/specs/spec-1-trust-security-core.md`
+- `docs/sdd/roadmap.md`
+- `docs/sdd/competitors-oss-benchmark.md`
+
 ## Deploy
 
 Frontend (Vercel u hosting estático):
