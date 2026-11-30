@@ -58,7 +58,7 @@ Guion cronometrado para grabar en una toma. Total objetivo: **90 s**.
 
 ## Demo blockers — verificar antes de grabar
 
-1. `.env.example` debe existir con las 4 vars (verificar a mano — denegado por permisos del agent).
+1. `.env.example` debe existir con las 4 variables requeridas.
 2. `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` cargadas y migrations aplicadas (`supabase db push`).
 3. `VITE_PROOFDROP_PROGRAM_ID` puede quedar vacío — la pantalla de detalles muestra pending sin crashear.
 4. Hacer un dry-run del flujo wallet-gated 1 vez antes de grabar para precargar cachés.

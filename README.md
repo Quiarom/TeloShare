@@ -1,213 +1,140 @@
-# Te Lo Share
+# TeLoShare
 
 **Comparte por link. Abre con wallet.**
 
-Te Lo Share es una herramienta web para mandar texto, código, imágenes o archivos en un link. El share puede ser público o abrirse solo con una wallet específica.
+TeLoShare turns text, code, images, and small files into clean links. Keep a share public when speed matters, or gate it to a specific Solana wallet when access matters.
 
-La prueba en Solana existe como feature adicional para casos donde importa dejar constancia. No es el gancho principal.
+[![CI](https://github.com/Quiarom/TeloShare/actions/workflows/ci.yml/badge.svg)](https://github.com/Quiarom/TeloShare/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Built on Solana](https://img.shields.io/badge/Built%20on-Solana-9945FF)](https://solana.com)
 
-## Estado actual
+![TeLoShare landing](docs/assets/landing.png)
 
-MVP demo-ready para Solana Vibe Bootcamp.
+## Why it exists
 
-Funciona en dos modos:
+Files and snippets often get lost across WhatsApp, Telegram, Discord, and DMs. TeLoShare makes the link the product: one share, one URL, clear access rules, and a receipt when provenance matters.
 
-- **Modo base**: crear shares, copiar links, abrir contenido, usar acceso por wallet, ver Mis shares, Recibidos y Detalles del share.
-- **Modo con prueba en Solana**: si el programa Anchor está desplegado, los detalles pueden mostrar una transacción en devnet.
+The product is intentionally not “blockchain-first”. Solana is used where it adds leverage:
 
-Si el programa no está desplegado o `VITE_PROOFDROP_PROGRAM_ID` está vacío, la app sigue funcionando con fallback.
+- wallet as identity instead of accounts and passwords;
+- recipient-aware access for private shares;
+- optional on-chain proof of hash, sender, recipient, timestamp, and status.
 
-## Qué hace
+## Features
 
-- Crea shares con texto, código, imágenes o archivos pequeños.
-- Genera un link para compartir en cualquier app.
-- Permite acceso público o solo con wallet.
-- Calcula SHA-256 del contenido en el navegador.
-- Muestra Mis shares y Recibidos.
-- Muestra Detalles del share: remitente, destinatario, estado, fecha, hash y transacción si existe.
+- Create shares from text, code, images, or small files.
+- Copy a clean link and open it anywhere.
+- Public links or wallet-gated access.
+- Client-side SHA-256 content fingerprint.
+- “My shares” and recipient inbox views.
+- Share receipt with sender, recipient, status, hash, and optional Solana transaction.
+- Optional Anchor program proof on Solana devnet; the app still works off-chain if the program is not deployed.
 
-## Qué no es
+## Product principles
 
-- No es Google Drive.
-- No es Telegram.
-- No es LocalSend P2P real todavía.
-- No es marketplace.
-- No promete seguridad perfecta ni privacidad absoluta en el MVP.
+1. **Fast before crypto.** Creating and opening a share must feel like a normal web product.
+2. **Wallet gate when identity matters.** Public links remain available when they are enough.
+3. **Content stays off-chain.** Solana stores proof metadata, not files.
+4. **Proof should never block the core flow.** On-chain failure degrades gracefully.
+5. **Honest MVP security.** Current wallet verification is demo-grade and documented as such.
 
-## Stack
+## Architecture
 
-- Vite, React, TypeScript
-- Tailwind CSS
-- Solana Wallet Adapter, Phantom en devnet
-- Supabase DB y Storage
-- Anchor program para prueba opcional
-- Playwright para E2E
+```text
+React/Vite client
+  ├─ Supabase Postgres + Storage: drop metadata and encrypted-at-rest file storage
+  ├─ Browser SHA-256: content fingerprint calculated before upload
+  └─ Solana devnet + Anchor program (optional): proof receipt for a drop
+```
 
-## Rutas
+Main table: `drops` in `supabase/migrations`.
 
-| Ruta | Uso |
+Frontend routes:
+
+| Route | Purpose |
 | --- | --- |
 | `/` | Landing |
-| `/create` | Crear share |
-| `/drop/:dropId` | Abrir share |
-| `/receipt/:dropId` | Ver detalles del share |
-| `/dashboard` | Mis shares |
-| `/inbox` | Recibidos |
+| `/create` | Create a share |
+| `/drop/:dropId` | Open a share |
+| `/receipt/:dropId` | Receipt and proof details |
+| `/dashboard` | Sent shares |
+| `/inbox` | Received shares |
+| `/docs` | Product documentation |
 
-## Arquitectura
+## Quickstart
 
-Regla central: **contenido fuera de Solana**.
-
-La app no guarda archivos completos en blockchain. Solana solo guarda o referencia prueba: remitente, destinatario opcional, hash del contenido, modo de acceso, timestamp, estado y transacción.
-
-Tabla principal: `drops`.
-
-Campos relevantes:
-
-- `id`
-- `title`
-- `description`
-- `content_type`: `text | image | file`
-- `access_mode`: `public | wallet | email`
-- `sender_wallet`
-- `recipient_wallet`
-- `recipient_email`
-- `content_hash`
-- `text_content`
-- `storage_path`
-- `file_name`
-- `file_size`
-- `status`: `active | opened | expired`
-- `expires_at`
-- `solana_tx`
-- `created_at`
-- `opened_at`
-
-Migrations:
-
-- `supabase/migrations/1780097341-create_drops_table.sql`
-- `supabase/migrations/1780097783-create_drops_storage_bucket.sql`
-
-## Seguridad MVP
-
-El acceso por wallet del MVP usa header `x-wallet-address` desde el cliente. Sirve para demo, no para producción.
-
-Producción debe verificar firma de wallet en una Edge Function, emitir JWT corto y hacer que RLS dependa de claims verificados.
-
-## Variables de entorno
-
-```bash
-cp .env.example .env
-```
-
-```bash
-VITE_SUPABASE_URL=
-VITE_SUPABASE_ANON_KEY=
-VITE_SOLANA_RPC_URL=https://api.devnet.solana.com
-VITE_PROOFDROP_PROGRAM_ID=
-```
-
-`VITE_PROOFDROP_PROGRAM_ID` puede quedar vacío para modo base.
-
-## Setup local
+Requirements: Node.js 22+, pnpm, Supabase project. Phantom wallet is needed for the full wallet flow.
 
 ```bash
 pnpm install
+cp .env.example .env
+# Fill VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 supabase link --project-ref <project-ref>
 supabase db push
 pnpm dev
 ```
 
-Abrir:
+Open `http://localhost:5173`.
 
-```text
-http://localhost:5173
+`VITE_PROOFDROP_PROGRAM_ID` can stay empty for off-chain-only mode. To deploy the optional Anchor proof program:
+
+```bash
+bash scripts/deploy.sh
+# Copy the returned program ID into VITE_PROOFDROP_PROGRAM_ID and restart the frontend
 ```
 
 ## Scripts
 
 ```bash
-pnpm dev
-pnpm build
-pnpm lint
-pnpm preview
-pnpm test:e2e
-pnpm test:e2e:ui
-pnpm test:e2e:report
+pnpm dev          # start Vite
+pnpm build        # production build
+pnpm lint         # ESLint
+pnpm typecheck    # TypeScript project check
+pnpm test:e2e     # Playwright E2E
 ```
 
-## Programa Anchor
+## Demo
 
-Ruta técnica:
+A timed 90-second demo script lives in [docs/DEMO.md](docs/DEMO.md).
 
-```text
-programs/proof_drop
-```
+Short flow:
 
-Deploy devnet:
+1. Connect a wallet.
+2. Create a wallet-gated file share.
+3. Copy the link.
+4. Show the blocked state with the wrong wallet.
+5. Open it with the recipient wallet.
+6. Show the receipt and SHA-256 hash; show Solana proof if deployed.
 
-```bash
-bash scripts/deploy.sh
-```
+## Security status
 
-Después del deploy:
+This is an MVP, not production-ready security infrastructure.
 
-1. Copiar program ID a `VITE_PROOFDROP_PROGRAM_ID`.
-2. Reiniciar frontend.
-3. Crear un share y confirmar que Detalles muestra transacción.
+Current limitation: wallet access uses an `x-wallet-address` header supplied by the client. It demonstrates product flow but can be spoofed. Before production, implement server-side wallet signature verification, short-lived JWTs, RLS based on verified claims, and private storage authorization.
 
-## Demo sugerida
+Planned hardening:
 
-Ver `docs/DEMO.md`.
+- Sign-in-with-Solana style message verification.
+- Server-issued short-lived access tokens.
+- End-to-end encryption for wallet-gated content.
+- Per-recipient key wrapping.
+- Abuse controls, rate limiting, and content scanning.
 
-Flujo corto:
+## Roadmap
 
-1. Abrir Te Lo Share.
-2. Conectar wallet.
-3. Crear un share público de texto.
-4. Copiar y abrir link.
-5. Crear share de archivo solo con wallet.
-6. Probar bloqueo con wallet incorrecta o sin wallet.
-7. Abrir con wallet correcta.
-8. Mostrar Detalles del share como feature secundaria.
+- [ ] Production-grade wallet signature verification.
+- [ ] End-to-end encrypted private shares.
+- [ ] Code splitting and bundle optimization.
+- [ ] E2E coverage in CI.
+- [ ] Expiration enforcement and automatic cleanup.
+- [ ] ENS/SNS-style recipient identities.
+- [ ] Public API and CLI.
+- [ ] One-click deployment template.
 
-## Deploy
+## Contributing
 
-Frontend (Vercel u hosting estático):
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-```bash
-pnpm build
-# Subir dist/ al hosting estático elegido (Vercel, Netlify, Cloudflare Pages).
-# Configurar variables de entorno en el dashboard del hosting:
-#   VITE_SUPABASE_URL
-#   VITE_SUPABASE_ANON_KEY
-#   VITE_SOLANA_RPC_URL
-#   VITE_PROOFDROP_PROGRAM_ID   (opcional)
-```
+## License
 
-Anchor (devnet, opcional):
-
-```bash
-bash scripts/deploy.sh
-# Copiar el program ID retornado a VITE_PROOFDROP_PROGRAM_ID y redeploy del front.
-```
-
-Supabase:
-
-```bash
-supabase link --project-ref <project-ref>
-supabase db push
-```
-
-## Limitaciones conocidas
-
-- Auth por wallet vía header `x-wallet-address` — solo demo, no producción.
-- Anchor program opcional; sin deploy, la app corre en modo base y la prueba on-chain queda en pending.
-- E2E lint actual tiene warnings y errores menores en componentes shadcn/ui vendored.
-- Bundle no está code-splitted (chunk > 500 kB) — aceptable para demo, optimizar para producción.
-
-## Próximos pasos
-
-- Verificación server-side con firma de wallet + JWT.
-- Code splitting del bundle.
-- E2E completo en CI.
+[MIT](LICENSE)

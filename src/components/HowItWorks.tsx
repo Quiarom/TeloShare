@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, memo } from 'react';
-import { Upload, Lock, Key, FileText, Check, Copy, Link2, Mail, ExternalLink, Shield, Code } from 'lucide-react';
+import { Upload, Lock, Key, FileText, Check, Copy, Link2, Mail, Shield, Code } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const AUTO_ADVANCE_MS = 5800;

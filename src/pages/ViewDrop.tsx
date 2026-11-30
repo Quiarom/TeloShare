@@ -5,8 +5,6 @@ import {
   Shield,
   Copy,
   Check,
-  Hash,
-  FileText,
   File,
   Image,
   Download,

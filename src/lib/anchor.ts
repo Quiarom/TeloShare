@@ -27,7 +27,6 @@ const PROGRAM_ID = new PublicKey(
 );
 
 // Placeholder IDL — replace with the real generated IDL after `anchor build`
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 import rawIdl from '../idl/proof_drop.json';
 
 /** Maps the string access mode to the on-chain u8 value. */
@@ -81,7 +80,10 @@ export async function markOpenedOnChain(params: MarkOpenedParams): Promise<strin
     preflightCommitment: 'confirmed',
   });
 
-  const program = new Program(rawIdl as Idl, PROGRAM_ID, provider);
+  const program = new Program(
+    { ...rawIdl, address: PROGRAM_ID.toBase58() } as unknown as Idl,
+    provider
+  );
 
   const [dropAccountPda] = PublicKey.findProgramAddressSync(
     [Buffer.from('drop'), Buffer.from(dropId)],
@@ -129,7 +131,10 @@ export async function recordProof(params: RecordProofParams): Promise<string> {
   });
 
   // Cast to Idl — the placeholder JSON matches the Anchor IDL shape
-  const program = new Program(rawIdl as Idl, PROGRAM_ID, provider);
+  const program = new Program(
+    { ...rawIdl, address: PROGRAM_ID.toBase58() } as unknown as Idl,
+    provider
+  );
 
   const dropIdBytes = dropIdToBytes(dropId);
   const contentHashBytes = hexToBytes(contentHash);

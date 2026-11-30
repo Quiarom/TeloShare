@@ -1,12 +1,28 @@
 {
-  "name": "node-solana-starter-app",
+  "name": "teloshare",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Share text, code, images or files by link with optional Solana wallet-gated access.",
   "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Quiarom/TeloShare.git"
+  },
+  "keywords": [
+    "solana",
+    "web3",
+    "file-sharing",
+    "wallet-gating",
+    "react",
+    "typescript",
+    "supabase"
+  ],
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
     "lint": "eslint .",
+    "typecheck": "tsc -b",
     "preview": "vite preview",
     "watch": "vite build --watch",
     "test:e2e": "playwright test",
@@ -57,6 +73,7 @@
     "cmdk": "1.1.1",
     "embla-carousel-react": "8.5.1",
     "framer-motion": "12.38.0",
+    "input-otp": "1.5.0",
     "lucide-react": "0.454.0",
     "react": "19.1.0",
     "react-copy-to-clipboard": "5.1.0",
@@ -86,7 +103,7 @@
     "magic-string": "^0.30.21",
     "postcss": "8.4.35",
     "tailwindcss": "3.4.11",
-    "typescript": "5.5.3",
+    "typescript": "5.9.3",
     "typescript-eslint": "8.3.0",
     "vite": "8.0.8"
   }
