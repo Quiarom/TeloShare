@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS security_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   event_type text NOT NULL,
   wallet_address text,
-  drop_id uuid REFERENCES drops(id) ON DELETE SET NULL,
+  drop_id uuid,
   metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
