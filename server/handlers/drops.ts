@@ -194,7 +194,7 @@ export async function handleDeleteDrop(request: Request): Promise<Response> {
     if (!dropId) return apiError('Invalid drop id', 400);
     const drop = await fetchDropById(dropId);
     if (!drop) return apiError('Drop not found', 404);
-    if (drop.sender_wallet !== auth.wallet) return apiError('Only the sender can delete this drop', 403);
+    if (drop.sender_wallet !== auth.wallet) return apiError('Drop not found', 404);
 
     const supabase = getSupabaseAdmin();
     if (drop.storage_path) {
