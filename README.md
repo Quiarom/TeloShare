@@ -78,6 +78,15 @@ pnpm dev
 
 Open `http://localhost:5173`.
 
+To verify a real backend end-to-end after configuring the server secrets and applying migrations:
+
+```bash
+pnpm dev
+pnpm test:smoke http://localhost:5173
+```
+
+The smoke test uses an ephemeral Solana wallet, signs the authentication challenge, creates a public text share, reads it, lists it as sender, and deletes it.
+
 `VITE_PROOFDROP_PROGRAM_ID` can stay empty for off-chain-only mode. To deploy the optional Anchor proof program:
 
 ```bash
@@ -92,7 +101,8 @@ pnpm dev          # start Vite plus local API middleware
 pnpm build        # production build
 pnpm lint         # ESLint
 pnpm typecheck    # TypeScript project check
-pnpm test:e2e     # Playwright E2E
+pnpm test:e2e     # Playwright E2E with mocked API
+pnpm test:smoke   # live API smoke test against a running deployment
 ```
 
 ## Demo

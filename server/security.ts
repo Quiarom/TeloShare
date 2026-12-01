@@ -51,7 +51,7 @@ export function verifyWalletSession(token: string): WalletSessionPayload | null 
   const [encodedPayload, signature] = token.split('.');
   if (!encodedPayload || !signature) return null;
 
-  const expected = Buffer.from(signPayload(encodedPayload));
+  const expected = base64UrlDecode(signPayload(encodedPayload));
   const actual = base64UrlDecode(signature);
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
 

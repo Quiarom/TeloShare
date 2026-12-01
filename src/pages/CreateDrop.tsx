@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import Layout from '@/components/Layout';
 import { computeSHA256, formatFileSize } from '@/lib/hash';
-import { createDrop, computeExpiresAt, uploadDropFile, updateDropSolanaTx } from '@/lib/drops';
+import { createDrop, computeExpiresAt, deleteDrop, uploadDropFile, updateDropSolanaTx } from '@/lib/drops';
 import { isProofConfigured, recordProof } from '@/lib/anchor';
 import type { Drop } from '@/lib/supabaseClient';
 
@@ -166,12 +166,17 @@ const CreateDrop = () => {
           await uploadDropFile(file, upload);
         } catch (uploadErr) {
           console.error('File upload failed:', uploadErr);
-          setError(
-            `Share creado, pero falló la subida del archivo: ${
-              uploadErr instanceof Error ? uploadErr.message : 'Error desconocido'
-            }.`
-          );
-          setCreatedDrop(drop);
+          try {
+            await deleteDrop(drop.id, wallet);
+            setError(
+              `No se pudo subir el archivo y el share se revirtió: ${
+                uploadErr instanceof Error ? uploadErr.message : 'Error desconocido'
+              }.`
+            );
+          } catch (deleteErr) {
+            console.error('Drop rollback failed:', deleteErr);
+            setError('Falló la subida del archivo y no se pudo revertir el share automáticamente.');
+          }
           return;
         }
       }

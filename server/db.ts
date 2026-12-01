@@ -20,6 +20,7 @@ export type SecurityEventType =
   | 'auth_success'
   | 'auth_fail'
   | 'share_created'
+  | 'share_deleted'
   | 'share_opened'
   | 'share_read'
   | 'access_denied'

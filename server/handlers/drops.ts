@@ -1,5 +1,5 @@
 import { getSupabaseAdmin, logSecurityEvent } from '../db';
-import { apiError, json, readJson, withErrorHandling } from '../http';
+import { apiError, json, methodNotAllowed, readJson, withErrorHandling } from '../http';
 import { authenticatedWallet, isValidSolanaAddress, requireWallet } from '../security';
 import {
   MAX_FILE_SIZE,
@@ -183,6 +183,36 @@ export async function handleGetDrop(request: Request): Promise<Response> {
     await logSecurityEvent({ eventType: 'share_read', walletAddress, dropId });
     return json({ drop, fileUrl });
   });
+}
+
+export async function handleDeleteDrop(request: Request): Promise<Response> {
+  return withErrorHandling(async () => {
+    const auth = requireWallet(request);
+    if ('response' in auth) return auth.response;
+
+    const dropId = extractDropId(request);
+    if (!dropId) return apiError('Invalid drop id', 400);
+    const drop = await fetchDropById(dropId);
+    if (!drop) return apiError('Drop not found', 404);
+    if (drop.sender_wallet !== auth.wallet) return apiError('Only the sender can delete this drop', 403);
+
+    const supabase = getSupabaseAdmin();
+    if (drop.storage_path) {
+      const { error: storageError } = await supabase.storage.from(STORAGE_BUCKET).remove([drop.storage_path]);
+      if (storageError) throw new Error(storageError.message);
+    }
+
+    const { error } = await supabase.from('drops').delete().eq('id', drop.id);
+    if (error) throw new Error(error.message);
+    await logSecurityEvent({ eventType: 'share_deleted', walletAddress: auth.wallet, dropId });
+    return json({ deleted: true });
+  });
+}
+
+export async function handleDropResource(request: Request): Promise<Response> {
+  if (request.method === 'GET') return handleGetDrop(request);
+  if (request.method === 'DELETE') return handleDeleteDrop(request);
+  return methodNotAllowed();
 }
 
 async function listDrops(request: Request, column: 'sender_wallet' | 'recipient_wallet'): Promise<Response> {

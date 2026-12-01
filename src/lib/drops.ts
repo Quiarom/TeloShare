@@ -34,6 +34,10 @@ export async function uploadDropFile(file: File, upload: SignedUploadTarget): Pr
   }
 }
 
+export async function deleteDrop(dropId: string, wallet: WalletSigner): Promise<void> {
+  await authedApiFetch<{ deleted: boolean }>(`/api/drops/${dropId}`, wallet, { method: 'DELETE' });
+}
+
 export async function fetchDrop(dropId: string, wallet?: WalletSigner): Promise<DropResponse> {
   try {
     return await apiFetch<DropResponse>(`/api/drops/${dropId}`);

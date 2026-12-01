@@ -106,6 +106,13 @@ export async function installMockApi(page: Page): Promise<void> {
       (!isExpired && drop.access_mode === 'public') ||
       (authenticated && (drop.sender_wallet === walletAddress || drop.recipient_wallet === walletAddress));
 
+    if (method === 'DELETE' && !action) {
+      if (!hasAuth(authHeader)) return json(route, { error: 'Wallet authentication required' }, 401);
+      if (drop.sender_wallet !== walletAddress) return json(route, { error: 'Only the sender can delete this drop' }, 403);
+      drops.splice(drops.findIndex((item) => item.id === drop.id), 1);
+      return json(route, { deleted: true });
+    }
+
     if (method === 'GET' && !action) {
       if (!canRead) return json(route, { error: 'Drop not found' }, 404);
       return json(route, {

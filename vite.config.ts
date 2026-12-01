@@ -5,9 +5,9 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { handleAuthChallenge, handleAuthVerify } from "./server/handlers/auth";
 import {
   handleCreateDrop,
-  handleGetDrop,
   handleInboxDrops,
   handleMyDrops,
+  handleDropResource,
   handleOpenDrop,
   handleUpdateSolanaTx,
 } from "./server/handlers/drops";
@@ -22,7 +22,7 @@ function apiHandlerFor(pathname: string, method: string): ApiHandler | null {
   if (method === "POST" && normalized === "/api/drops") return handleCreateDrop;
   if (method === "GET" && normalized === "/api/drops/mine") return handleMyDrops;
   if (method === "GET" && normalized === "/api/drops/inbox") return handleInboxDrops;
-  if (method === "GET" && /^\/api\/drops\/[^/]+$/.test(normalized)) return handleGetDrop;
+  if ((method === "GET" || method === "DELETE") && /^\/api\/drops\/[^/]+$/.test(normalized)) return handleDropResource;
   if (method === "POST" && /^\/api\/drops\/[^/]+\/open$/.test(normalized)) return handleOpenDrop;
   if (method === "POST" && /^\/api\/drops\/[^/]+\/solana$/.test(normalized)) return handleUpdateSolanaTx;
   return null;

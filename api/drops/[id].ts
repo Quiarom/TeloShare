@@ -1,4 +1,4 @@
-import { handleGetDrop } from '../../server/handlers/drops';
+import { handleDropResource } from '../../server/handlers/drops';
 import { createVercelHandler } from '../../server/vercelAdapter';
 
-export default createVercelHandler(handleGetDrop);
+export default createVercelHandler(handleDropResource);

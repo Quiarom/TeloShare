@@ -121,3 +121,28 @@ test('dashboard lists drops created by the connected wallet', async ({ walletPag
   await expect(page.getByRole('heading', { name: 'Mis shares' })).toBeVisible();
   await expect(page.getByText('Link público').first()).toBeVisible({ timeout: 8_000 });
 });
+
+test('failed file upload rolls back the created drop', async ({ walletPage: page }) => {
+  await page.route('**/storage.test/**', async (route) => {
+    await route.fulfill({ status: 500, body: 'storage unavailable' });
+  });
+
+  await page.goto('/create');
+  await waitForWalletConnected(page);
+  await page.getByRole('button', { name: 'Archivo' }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'rollback-test.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('upload failure rollback test'),
+  });
+  await page.getByRole('button', { name: 'Link público' }).click();
+
+  const rollbackRequest = page.waitForRequest((request) =>
+    request.method() === 'DELETE' && /\/api\/drops\/[0-9a-f-]{36}/i.test(request.url())
+  );
+  await page.getByRole('button', { name: 'Crear share' }).click();
+
+  await expect(page.getByText(/No se pudo subir el archivo y el share se revirtió/)).toBeVisible({ timeout: 15_000 });
+  await rollbackRequest;
+  await expect(page.getByRole('heading', { name: 'Listo.' })).toHaveCount(0);
+});
