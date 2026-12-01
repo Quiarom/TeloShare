@@ -8,7 +8,7 @@ TeLoShare turns text, code, images, and small files into clean links. Keep a sha
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Built on Solana](https://img.shields.io/badge/Built%20on-Solana-9945FF)](https://solana.com)
 
-![TeLoShare landing](docs/assets/landing.png)
+![TeLoShare demo](docs/assets/demo.webp)
 
 ## Why it exists
 
@@ -28,6 +28,9 @@ The product is intentionally not “blockchain-first”. Solana is used where it
 - Client-side SHA-256 content fingerprint.
 - “My shares” and recipient inbox views.
 - Share receipt with sender, recipient, status, hash, and optional Solana transaction.
+- Server-side Solana wallet authentication with one-time signed challenges.
+- Rollback-safe file share creation if upload fails.
+- Local Supabase stack and live API smoke test for reproducible validation.
 - Optional Anchor program proof on Solana devnet; the app still works off-chain if the program is not deployed.
 
 ## Product principles
@@ -65,27 +68,29 @@ Frontend routes:
 
 ## Quickstart
 
-Requirements: Node.js 22+, pnpm, Supabase project. Phantom wallet is needed for the full wallet flow.
+Requirements: Node.js 22+, pnpm, Docker, Supabase CLI. Phantom wallet is needed for the browser wallet flow.
 
 ```bash
 pnpm install
+supabase start
+supabase db reset
 cp .env.example .env
-# Fill SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and WALLET_SESSION_SECRET
-supabase link --project-ref <project-ref>
-supabase db push
+# Fill SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from `supabase status`
+# Generate WALLET_SESSION_SECRET with at least 32 random characters
 pnpm dev
 ```
 
 Open `http://localhost:5173`.
 
-To verify a real backend end-to-end after configuring the server secrets and applying migrations:
+Verify the real backend end-to-end:
 
 ```bash
-pnpm dev
 pnpm test:smoke http://localhost:5173
 ```
 
-The smoke test uses an ephemeral Solana wallet, signs the authentication challenge, creates a public text share, reads it, lists it as sender, and deletes it.
+The smoke test uses an ephemeral Solana wallet and verifies challenge signing, session verification, text shares, wallet-gated file upload/download, unauthenticated access denial, sender listing, and deletion.
+
+For hosted Vercel/Supabase and Docker self-hosted deployments, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 `VITE_PROOFDROP_PROGRAM_ID` can stay empty for off-chain-only mode. To deploy the optional Anchor proof program:
 
@@ -107,7 +112,7 @@ pnpm test:smoke   # live API smoke test against a running deployment
 
 ## Demo
 
-A timed 90-second demo script lives in [docs/DEMO.md](docs/DEMO.md).
+A timed 90-second demo script lives in [docs/DEMO.md](docs/DEMO.md). Product/security strategy and spec-driven roadmap live in [docs/sdd](docs/sdd/README.md).
 
 Short flow:
 
@@ -127,7 +132,8 @@ The original spoofable `x-wallet-address` model has been replaced by server-side
 - privileged database and storage access only in server-side API routes;
 - direct anon/authenticated access to `drops` removed by RLS/privilege hardening;
 - private file access through short-lived signed URLs;
-- basic audit events for auth, create, read, open, and denied access.
+- basic audit events for auth, create, read, open, delete, and denied access;
+- rollback of metadata when file upload fails.
 
 Still not production security infrastructure. Remaining gaps include end-to-end encryption, per-recipient key wrapping, distributed rate limiting, malware scanning, session revocation, and a formal external audit. Email-gated shares are disabled until email authentication is implemented end-to-end.
 
@@ -137,9 +143,11 @@ Still not production security infrastructure. Remaining gaps include end-to-end 
 - [ ] End-to-end encrypted private shares.
 - [ ] Code splitting and bundle optimization.
 - [x] E2E coverage in CI.
-- [ ] Expiration enforcement and automatic cleanup.
+- [x] Expiration enforcement in API authorization.
+- [ ] Automatic cleanup of expired content.
 - [ ] ENS/SNS-style recipient identities.
 - [ ] Public API and CLI.
+- [x] Docker/self-hosted deployment baseline.
 - [ ] One-click deployment template.
 
 ## Contributing
