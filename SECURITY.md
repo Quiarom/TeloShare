@@ -1,6 +1,6 @@
 # Security Policy
 
-TeLoShare is an open-source MVP with server-side wallet authentication. It is not yet production-ready security infrastructure; do not use it for highly sensitive production data until encryption, abuse controls, and external review are complete.
+TeLoShare is an open-source MVP with server-side wallet authentication. It is not yet production-ready security infrastructure; do not use it for highly sensitive production data until encryption, abuse controls, and external review are complete. The project is migrating away from Supabase-specific infrastructure toward a self-hosted PostgreSQL/MinIO deployment model described in `docs/VPS_MIGRATION.md`.
 
 ## Current security model
 
@@ -18,6 +18,15 @@ TeLoShare is an open-source MVP with server-side wallet authentication. It is no
 - Distributed rate limiting and malware scanning are not implemented.
 - Email-gated shares are disabled until email authentication exists end-to-end.
 - Solana proof is optional and does not itself prove access control or confidentiality.
+
+
+## Secret management for OSS/open-core
+
+- The public repository must never contain live secrets. `.env.example` is documentation only.
+- Runtime secrets belong in the deployment environment, a private infrastructure repository, or a secrets manager — never in the public product repo.
+- Do not maintain a private fork for ordinary configuration. Keep the product public and deployment overlays private so the repos do not diverge.
+- Enable GitHub secret scanning and push protection before announcement. Rotate any credential that ever appears in git history, CI logs, screenshots or issue comments.
+- Production secrets must be server-only. Browser-exposed variables are public by definition, including any `VITE_` value.
 
 ## Reporting a vulnerability
 

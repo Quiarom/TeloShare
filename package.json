@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Share text, code, images or files by link with optional Solana wallet-gated access.",
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/Quiarom/TeloShare.git"
@@ -31,7 +31,8 @@
     "test:smoke": "node scripts/smoke-api.mjs",
     "demo:record": "node scripts/capture-demo.mjs",
     "build:sdk": "pnpm --filter @teloshare/sdk build",
-    "test:sdk": "node scripts/smoke-sdk.mjs"
+    "test:sdk": "node scripts/smoke-sdk.mjs",
+    "test:sdk:unit": "pnpm --filter @teloshare/sdk test"
   },
   "dependencies": {
     "@coral-xyz/anchor": "0.32.0",

@@ -5,7 +5,7 @@
 TeLoShare turns text, code, images, and small files into clean links. Keep a share public when speed matters, or gate it to a specific Solana wallet when access matters.
 
 [![CI](https://github.com/Quiarom/TeloShare/actions/workflows/ci.yml/badge.svg)](https://github.com/Quiarom/TeloShare/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-Apache--2.0-green.svg)](LICENSE)
 [![Built on Solana](https://img.shields.io/badge/Built%20on-Solana-9945FF)](https://solana.com)
 
 ![TeLoShare demo](docs/assets/demo.webp)
@@ -94,7 +94,7 @@ For hosted Vercel/Supabase and Docker self-hosted deployments, see [docs/DEPLOYM
 
 ## API and SDK
 
-The HTTP API is documented in [docs/API.md](docs/API.md). An alpha TypeScript client lives in [`packages/sdk`](packages/sdk/README.md):
+The HTTP API is documented in [docs/API.md](docs/API.md). The OSS launch/open-core model is documented in [docs/OSS_LAUNCH.md](docs/OSS_LAUNCH.md), and the VPS migration target is in [docs/VPS_MIGRATION.md](docs/VPS_MIGRATION.md). An alpha TypeScript client lives in [`packages/sdk`](packages/sdk/README.md):
 
 ```ts
 import { TeloShareClient } from '@teloshare/sdk';
@@ -179,4 +179,4 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE)
+[Apache-2.0](LICENSE)
