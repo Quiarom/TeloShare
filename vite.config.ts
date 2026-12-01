@@ -31,7 +31,13 @@ function apiHandlerFor(pathname: string, method: string): ApiHandler | null {
 async function readRequestBody(req: IncomingMessage): Promise<Buffer | undefined> {
   if (!["POST", "PUT", "PATCH"].includes(req.method ?? "")) return undefined;
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  let size = 0;
+  for await (const chunk of req) {
+    const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += part.length;
+    if (size > 1024 * 1024) throw new Error("Request body too large");
+    chunks.push(part);
+  }
   return chunks.length ? Buffer.concat(chunks) : undefined;
 }
 
