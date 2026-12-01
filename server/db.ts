@@ -27,7 +27,8 @@ export function toPublicSupabaseUrl(signedUrl: string): string {
     if (url.host !== internal.host) return signedUrl;
     const external = new URL(publicSupabaseUrl);
     url.protocol = external.protocol;
-    url.host = external.host;
+    url.hostname = external.hostname;
+    url.port = external.port;
     return url.toString();
   } catch {
     return signedUrl;
