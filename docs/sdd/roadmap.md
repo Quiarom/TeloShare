@@ -32,7 +32,7 @@
 - Dependencias: Spec 1, Spec 2.
 
 ### Spec 4 — API & Architecture
-- Estado: Pendiente
+- Estado: En progreso — API documentada y SDK TypeScript alpha creado
 - Alcance: BFF/API, jobs async, observabilidad y SLOs.
 - Dependencias: Spec 3.
 

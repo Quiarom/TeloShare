@@ -92,6 +92,28 @@ The smoke test uses an ephemeral Solana wallet and verifies challenge signing, s
 
 For hosted Vercel/Supabase and Docker self-hosted deployments, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
+## API and SDK
+
+The HTTP API is documented in [docs/API.md](docs/API.md). An alpha TypeScript client lives in [`packages/sdk`](packages/sdk/README.md):
+
+```ts
+import { TeloShareClient } from '@teloshare/sdk';
+
+const client = new TeloShareClient({ baseUrl, wallet });
+const { drop } = await client.createTextShare({
+  title: 'Delivery note',
+  text: 'final deliverable',
+});
+```
+
+Validate the SDK against a running backend with:
+
+```bash
+pnpm build:sdk
+pnpm test:sdk http://localhost:5173
+```
+
+
 `VITE_PROOFDROP_PROGRAM_ID` can stay empty for off-chain-only mode. To deploy the optional Anchor proof program:
 
 ```bash
@@ -146,7 +168,8 @@ Still not production security infrastructure. Remaining gaps include end-to-end 
 - [x] Expiration enforcement in API authorization.
 - [ ] Automatic cleanup of expired content.
 - [ ] ENS/SNS-style recipient identities.
-- [ ] Public API and CLI.
+- [x] Public API documentation and alpha TypeScript SDK.
+- [ ] Stable SDK versioning and CLI.
 - [x] Docker/self-hosted deployment baseline.
 - [ ] One-click deployment template.
 

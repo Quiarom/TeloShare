@@ -29,7 +29,9 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
     "test:smoke": "node scripts/smoke-api.mjs",
-    "demo:record": "node scripts/capture-demo.mjs"
+    "demo:record": "node scripts/capture-demo.mjs",
+    "build:sdk": "pnpm --filter @teloshare/sdk build",
+    "test:sdk": "node scripts/smoke-sdk.mjs"
   },
   "dependencies": {
     "@coral-xyz/anchor": "0.32.0",
