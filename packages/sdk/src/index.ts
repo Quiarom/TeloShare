@@ -156,7 +156,14 @@ export class TeloShareClient {
       },
     });
     if (!response.upload?.signedUrl) throw new Error('API did not return a signed upload URL');
-    await this.uploadFile(input.file, input.fileName, response.upload.signedUrl);
+    try {
+      await this.uploadFile(input.file, input.fileName, response.upload.signedUrl);
+    } catch (error) {
+      await this.deleteShare(response.drop.id).catch((rollbackError) => {
+        console.error('failed to roll back incomplete share upload', rollbackError);
+      });
+      throw error;
+    }
     return { drop: response.drop };
   }
 
