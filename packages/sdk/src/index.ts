@@ -176,6 +176,7 @@ export class TeloShareClient {
   }
 
   async getShare(id: string): Promise<ShareResult> {
+    if (this.token) return this.request<ShareResult>(`/api/drops/${id}`);
     try {
       return await this.request<ShareResult>(`/api/drops/${id}`, { authenticated: false });
     } catch (error) {
