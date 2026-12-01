@@ -85,12 +85,14 @@
     "recharts": "2.12.7",
     "tailwind-merge": "2.5.5",
     "tailwindcss-animate": "1.0.7",
+    "tweetnacl": "1.0.3",
     "vaul": "0.9.6"
   },
   "devDependencies": {
     "@babel/parser": "^7.29.7",
     "@eslint/js": "9.9.1",
     "@playwright/test": "^1.60.0",
+    "@types/node": "24.10.1",
     "@types/react": "19.0.0",
     "@types/react-dom": "19.0.0",
     "@vitejs/plugin-react": "^6.0.2",

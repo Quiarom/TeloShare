@@ -1,7 +1,94 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
-export default defineConfig({
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { handleAuthChallenge, handleAuthVerify } from "./server/handlers/auth";
+import {
+  handleCreateDrop,
+  handleGetDrop,
+  handleInboxDrops,
+  handleMyDrops,
+  handleOpenDrop,
+  handleUpdateSolanaTx,
+} from "./server/handlers/drops";
+
+type ApiHandler = (request: Request) => Promise<Response>;
+
+function apiHandlerFor(pathname: string, method: string): ApiHandler | null {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+
+  if (method === "POST" && normalized === "/api/auth/challenge") return handleAuthChallenge;
+  if (method === "POST" && normalized === "/api/auth/verify") return handleAuthVerify;
+  if (method === "POST" && normalized === "/api/drops") return handleCreateDrop;
+  if (method === "GET" && normalized === "/api/drops/mine") return handleMyDrops;
+  if (method === "GET" && normalized === "/api/drops/inbox") return handleInboxDrops;
+  if (method === "GET" && /^\/api\/drops\/[^/]+$/.test(normalized)) return handleGetDrop;
+  if (method === "POST" && /^\/api\/drops\/[^/]+\/open$/.test(normalized)) return handleOpenDrop;
+  if (method === "POST" && /^\/api\/drops\/[^/]+\/solana$/.test(normalized)) return handleUpdateSolanaTx;
+  return null;
+}
+
+async function readRequestBody(req: IncomingMessage): Promise<Buffer | undefined> {
+  if (!["POST", "PUT", "PATCH"].includes(req.method ?? "")) return undefined;
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  return chunks.length ? Buffer.concat(chunks) : undefined;
+}
+
+function localApiPlugin(): Plugin {
+  return {
+    name: "teloshare-local-api",
+    configureServer(server) {
+      server.middlewares.use(async (req: IncomingMessage & { originalUrl?: string }, res: ServerResponse, next: () => void) => {
+        const rawUrl = req.originalUrl || req.url || "";
+        if (!rawUrl.startsWith("/api/")) {
+          next();
+          return;
+        }
+
+        const handler = apiHandlerFor(new URL(rawUrl, "http://localhost").pathname, req.method ?? "GET");
+        if (!handler) {
+          res.statusCode = 404;
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify({ error: "API route not found" }));
+          return;
+        }
+
+        try {
+          const body = await readRequestBody(req);
+          const headers = new Headers();
+          for (const [key, value] of Object.entries(req.headers)) {
+            if (Array.isArray(value)) headers.set(key, value.join(","));
+            else if (value) headers.set(key, value);
+          }
+
+          const request = new Request(new URL(rawUrl, `http://${req.headers.host ?? "localhost"}`), {
+            method: req.method,
+            headers,
+            body,
+          });
+          const response = await handler(request);
+          res.statusCode = response.status;
+          response.headers.forEach((value, key) => res.setHeader(key, value));
+          res.end(Buffer.from(await response.arrayBuffer()));
+        } catch (error) {
+          console.error("local api error", error);
+          res.statusCode = 500;
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify({ error: "Local API error" }));
+        }
+      });
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  for (const [key, value] of Object.entries(env)) {
+    if (!process.env[key]) process.env[key] = value;
+  }
+
+  return {
   server: {
     host: "0.0.0.0",
     port: 5173,
@@ -16,10 +103,11 @@ export default defineConfig({
       binaryInterval: 500,
     },
   },
-  plugins: [react()],
+  plugins: [localApiPlugin(), react()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),
     },
   },
+  };
 });

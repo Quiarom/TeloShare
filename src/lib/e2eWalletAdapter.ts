@@ -4,6 +4,7 @@ import {
   WalletReadyState,
 } from '@solana/wallet-adapter-base';
 import { Keypair, PublicKey, Transaction, type TransactionVersion, VersionedTransaction } from '@solana/web3.js';
+import nacl from 'tweetnacl';
 
 export const E2EWalletName = 'E2ETestWallet' as WalletName<'E2ETestWallet'>;
 
@@ -85,6 +86,10 @@ export class E2EWalletAdapter extends BaseSignerWalletAdapter {
   async disconnect(): Promise<void> {
     this._publicKey = null;
     this.emit('disconnect');
+  }
+
+  async signMessage(message: Uint8Array): Promise<Uint8Array> {
+    return nacl.sign.detached(message, this._keypair.secretKey);
   }
 
   async signTransaction<T extends Transaction | VersionedTransaction>(

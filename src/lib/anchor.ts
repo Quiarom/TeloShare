@@ -22,9 +22,12 @@ import { PublicKey, SystemProgram } from '@solana/web3.js';
 // Read program ID from env — set VITE_PROOFDROP_PROGRAM_ID after `anchor deploy`.
 // Falls back to placeholder; proof calls will fail gracefully (caught by callers).
 const PLACEHOLDER_PROGRAM_ID = 'Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS';
-const PROGRAM_ID = new PublicKey(
-  import.meta.env.VITE_PROOFDROP_PROGRAM_ID || PLACEHOLDER_PROGRAM_ID
-);
+const configuredProgramId = import.meta.env.VITE_PROOFDROP_PROGRAM_ID;
+const PROGRAM_ID = new PublicKey(configuredProgramId || PLACEHOLDER_PROGRAM_ID);
+
+export function isProofConfigured(): boolean {
+  return Boolean(configuredProgramId);
+}
 
 // Placeholder IDL — replace with the real generated IDL after `anchor build`
 import rawIdl from '../idl/proof_drop.json';

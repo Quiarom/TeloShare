@@ -36,13 +36,15 @@ The product is intentionally not “blockchain-first”. Solana is used where it
 2. **Wallet gate when identity matters.** Public links remain available when they are enough.
 3. **Content stays off-chain.** Solana stores proof metadata, not files.
 4. **Proof should never block the core flow.** On-chain failure degrades gracefully.
-5. **Honest MVP security.** Current wallet verification is demo-grade and documented as such.
+5. **Honest security.** Cryptographic wallet authentication is required before private access; remaining gaps are documented explicitly.
 
 ## Architecture
 
 ```text
 React/Vite client
-  ├─ Supabase Postgres + Storage: drop metadata and encrypted-at-rest file storage
+  ├─ Server-side API routes: authentication, authorization, audit events
+  │    └─ Supabase Postgres + Storage through the service role
+  ├─ Wallet challenge/response: signed Solana message → short-lived HMAC session
   ├─ Browser SHA-256: content fingerprint calculated before upload
   └─ Solana devnet + Anchor program (optional): proof receipt for a drop
 ```
@@ -68,7 +70,7 @@ Requirements: Node.js 22+, pnpm, Supabase project. Phantom wallet is needed for 
 ```bash
 pnpm install
 cp .env.example .env
-# Fill VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+# Fill SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and WALLET_SESSION_SECRET
 supabase link --project-ref <project-ref>
 supabase db push
 pnpm dev
@@ -86,7 +88,7 @@ bash scripts/deploy.sh
 ## Scripts
 
 ```bash
-pnpm dev          # start Vite
+pnpm dev          # start Vite plus local API middleware
 pnpm build        # production build
 pnpm lint         # ESLint
 pnpm typecheck    # TypeScript project check
@@ -108,24 +110,23 @@ Short flow:
 
 ## Security status
 
-This is an MVP, not production-ready security infrastructure.
+The original spoofable `x-wallet-address` model has been replaced by server-side wallet authentication:
 
-Current limitation: wallet access uses an `x-wallet-address` header supplied by the client. It demonstrates product flow but can be spoofed. Before production, implement server-side wallet signature verification, short-lived JWTs, RLS based on verified claims, and private storage authorization.
+- one-time wallet challenge/response with Solana message signatures;
+- short-lived HMAC sessions;
+- privileged database and storage access only in server-side API routes;
+- direct anon/authenticated access to `drops` removed by RLS/privilege hardening;
+- private file access through short-lived signed URLs;
+- basic audit events for auth, create, read, open, and denied access.
 
-Planned hardening:
-
-- Sign-in-with-Solana style message verification.
-- Server-issued short-lived access tokens.
-- End-to-end encryption for wallet-gated content.
-- Per-recipient key wrapping.
-- Abuse controls, rate limiting, and content scanning.
+Still not production security infrastructure. Remaining gaps include end-to-end encryption, per-recipient key wrapping, distributed rate limiting, malware scanning, session revocation, and a formal external audit. Email-gated shares are disabled until email authentication is implemented end-to-end.
 
 ## Roadmap
 
-- [ ] Production-grade wallet signature verification.
+- [x] Server-side wallet signature verification.
 - [ ] End-to-end encrypted private shares.
 - [ ] Code splitting and bundle optimization.
-- [ ] E2E coverage in CI.
+- [x] E2E coverage in CI.
 - [ ] Expiration enforcement and automatic cleanup.
 - [ ] ENS/SNS-style recipient identities.
 - [ ] Public API and CLI.
