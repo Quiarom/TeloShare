@@ -78,7 +78,7 @@ The compose port is bound to localhost by default because wallet bearer tokens a
 
 Open `http://localhost:4173`.
 
-For a fully local Supabase dependency, run the Supabase local stack separately and use `SUPABASE_URL=http://host.docker.internal:54321` in the `.env` consumed by Docker Compose. The compose file maps `host.docker.internal` on Linux; hosted Supabase URLs work without that special case.
+For a fully local Supabase dependency, run the Supabase local stack separately and use `SUPABASE_URL=http://host.docker.internal:54321` in the `.env` consumed by Docker Compose. The compose file maps `host.docker.internal` on Linux and defaults `PUBLIC_SUPABASE_URL` to `http://127.0.0.1:54321` so signed upload/download URLs returned to browsers remain reachable outside the container. Hosted Supabase URLs work without that special case.
 
 ## Operational notes
 

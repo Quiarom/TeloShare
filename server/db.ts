@@ -15,6 +15,25 @@ export function getSupabaseAdmin() {
   });
 }
 
+
+export function toPublicSupabaseUrl(signedUrl: string): string {
+  const publicSupabaseUrl = process.env.PUBLIC_SUPABASE_URL;
+  const internalSupabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  if (!publicSupabaseUrl || !internalSupabaseUrl) return signedUrl;
+
+  try {
+    const url = new URL(signedUrl);
+    const internal = new URL(internalSupabaseUrl);
+    if (url.host !== internal.host) return signedUrl;
+    const external = new URL(publicSupabaseUrl);
+    url.protocol = external.protocol;
+    url.host = external.host;
+    return url.toString();
+  } catch {
+    return signedUrl;
+  }
+}
+
 export type SecurityEventType =
   | 'auth_challenge_created'
   | 'auth_success'

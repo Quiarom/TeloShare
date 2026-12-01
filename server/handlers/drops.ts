@@ -1,4 +1,4 @@
-import { getSupabaseAdmin, logSecurityEvent } from '../db';
+import { getSupabaseAdmin, logSecurityEvent, toPublicSupabaseUrl } from '../db';
 import { apiError, json, methodNotAllowed, readJson, withErrorHandling } from '../http';
 import { authenticatedWallet, isValidSolanaAddress, requireWallet } from '../security';
 import {
@@ -140,7 +140,7 @@ export async function handleCreateDrop(request: Request): Promise<Response> {
       upload = {
         path: storagePath,
         token: signedUpload.token,
-        signedUrl: signedUpload.signedUrl,
+        signedUrl: toPublicSupabaseUrl(signedUpload.signedUrl),
       };
     }
 
@@ -177,7 +177,7 @@ export async function handleGetDrop(request: Request): Promise<Response> {
       const { data, error } = await getSupabaseAdmin().storage
         .from(STORAGE_BUCKET)
         .createSignedUrl(drop.storage_path, 15 * 60);
-      if (!error && data?.signedUrl) fileUrl = data.signedUrl;
+      if (!error && data?.signedUrl) fileUrl = toPublicSupabaseUrl(data.signedUrl);
     }
 
     await logSecurityEvent({ eventType: 'share_read', walletAddress, dropId });
