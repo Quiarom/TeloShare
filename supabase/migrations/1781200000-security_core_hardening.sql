@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS wallet_challenges (
   nonce uuid PRIMARY KEY,
   wallet_address text NOT NULL,
   challenge text NOT NULL,
+  ip_hash text,
   expires_at timestamptz NOT NULL,
   consumed_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
@@ -52,6 +53,9 @@ CREATE TABLE IF NOT EXISTS wallet_challenges (
 
 ALTER TABLE wallet_challenges ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE wallet_challenges FROM anon, authenticated;
+
+CREATE INDEX IF NOT EXISTS idx_wallet_challenges_ip_created
+  ON wallet_challenges(ip_hash, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_wallet_challenges_wallet_created
   ON wallet_challenges(wallet_address, created_at DESC);

@@ -35,10 +35,7 @@ async function readRequestBody(req: IncomingMessage): Promise<Buffer | undefined
   return chunks.length ? Buffer.concat(chunks) : undefined;
 }
 
-function localApiPlugin(): Plugin {
-  return {
-    name: "teloshare-local-api",
-    configureServer(server) {
+function addApiMiddleware(server: { middlewares: { use: (handler: (req: IncomingMessage & { originalUrl?: string }, res: ServerResponse, next: () => void) => Promise<void>) => void } }) {
       server.middlewares.use(async (req: IncomingMessage & { originalUrl?: string }, res: ServerResponse, next: () => void) => {
         const rawUrl = req.originalUrl || req.url || "";
         if (!rawUrl.startsWith("/api/")) {
@@ -78,6 +75,16 @@ function localApiPlugin(): Plugin {
           res.end(JSON.stringify({ error: "Local API error" }));
         }
       });
+}
+
+function localApiPlugin(): Plugin {
+  return {
+    name: "teloshare-local-api",
+    configureServer(server) {
+      addApiMiddleware(server);
+    },
+    configurePreviewServer(server) {
+      addApiMiddleware(server);
     },
   };
 }

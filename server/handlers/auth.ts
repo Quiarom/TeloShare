@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { getSupabaseAdmin, logSecurityEvent } from '../db';
 import { apiError, json, readJson, withErrorHandling } from '../http';
 import {
@@ -8,6 +8,14 @@ import {
 } from '../security';
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
+const CHALLENGE_RATE_LIMIT = 30;
+const CHALLENGE_RATE_WINDOW_MS = 10 * 60 * 1000;
+
+function ipHash(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  const ip = forwarded || request.headers.get('x-real-ip') || 'unknown';
+  return createHash('sha256').update(ip).digest('hex');
+}
 
 export async function handleAuthChallenge(request: Request): Promise<Response> {
   return withErrorHandling(async () => {
@@ -16,6 +24,18 @@ export async function handleAuthChallenge(request: Request): Promise<Response> {
     if (!walletAddress || !isValidSolanaAddress(walletAddress)) {
       return apiError('Valid walletAddress is required', 400);
     }
+
+    const supabase = getSupabaseAdmin();
+    const ip = ipHash(request);
+    const windowStart = new Date(Date.now() - CHALLENGE_RATE_WINDOW_MS).toISOString();
+    await supabase.from('wallet_challenges').delete().lt('expires_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+    const { count, error: countError } = await supabase
+      .from('wallet_challenges')
+      .select('nonce', { count: 'exact', head: true })
+      .eq('ip_hash', ip)
+      .gte('created_at', windowStart);
+    if (countError) throw new Error(countError.message);
+    if ((count ?? 0) >= CHALLENGE_RATE_LIMIT) return apiError('Too many authentication challenges', 429);
 
     const nonce = randomUUID();
     const expiresAt = new Date(Date.now() + CHALLENGE_TTL_MS);
@@ -34,6 +54,7 @@ export async function handleAuthChallenge(request: Request): Promise<Response> {
       nonce,
       wallet_address: walletAddress,
       challenge: message,
+      ip_hash: ip,
       expires_at: expiresAt.toISOString(),
     });
     if (error) throw new Error(error.message);

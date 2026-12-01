@@ -58,12 +58,16 @@ export async function markDropOpened(dropId: string, wallet: WalletSigner): Prom
 }
 
 export async function downloadDropFile(fileUrl: string, fileName: string): Promise<void> {
+  const response = await fetch(fileUrl);
+  if (!response.ok) throw new Error('No se pudo descargar el archivo.');
+  const objectUrl = URL.createObjectURL(await response.blob());
   const a = document.createElement('a');
-  a.href = fileUrl;
+  a.href = objectUrl;
   a.download = fileName;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
+  URL.revokeObjectURL(objectUrl);
 }
 
 export async function updateDropSolanaTx(
