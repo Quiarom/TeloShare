@@ -6,9 +6,14 @@ RUN apk add --no-cache python3 make g++ git linux-headers libusb-dev eudev-dev &
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/sdk/package.json packages/sdk/package.json
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
+ARG VITE_SOLANA_RPC_URL
+ARG VITE_PROOFDROP_PROGRAM_ID
+ENV VITE_SOLANA_RPC_URL=$VITE_SOLANA_RPC_URL
+ENV VITE_PROOFDROP_PROGRAM_ID=$VITE_PROOFDROP_PROGRAM_ID
 COPY . .
 RUN pnpm build
 

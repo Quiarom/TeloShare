@@ -72,6 +72,8 @@ cp .env.example .env
 docker compose up --build
 ```
 
+Compose forwards `VITE_SOLANA_RPC_URL` and `VITE_PROOFDROP_PROGRAM_ID` as Docker build arguments because Vite embeds public client configuration at build time.
+
 The compose port is bound to localhost by default because wallet bearer tokens and private content must not be exposed over plain HTTP on a LAN. Put the service behind a TLS-terminating reverse proxy before exposing it beyond the host.
 
 Open `http://localhost:4173`.

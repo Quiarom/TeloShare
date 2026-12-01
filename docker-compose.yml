@@ -1,6 +1,10 @@
 services:
   teloshare:
-    build: .
+    build:
+      context: .
+      args:
+        VITE_SOLANA_RPC_URL: ${VITE_SOLANA_RPC_URL:-}
+        VITE_PROOFDROP_PROGRAM_ID: ${VITE_PROOFDROP_PROGRAM_ID:-}
     ports:
       - "127.0.0.1:4173:4173"
     env_file:
