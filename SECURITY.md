@@ -1,6 +1,6 @@
 # Security Policy
 
-TeLoShare is an open-source MVP with server-side wallet authentication. It is not yet production-ready security infrastructure; do not use it for highly sensitive production data until encryption, abuse controls, and external review are complete. The project is migrating away from Supabase-specific infrastructure toward a self-hosted PostgreSQL/MinIO deployment model described in `docs/VPS_MIGRATION.md`.
+TeLoShare is an open-source MVP with server-side wallet authentication. It is not yet production-ready security infrastructure; do not use it for highly sensitive production data until encryption, abuse controls, and external review are complete. The project is migrating away from Supabase-specific infrastructure toward infrastructure-agnostic deployment with simple SQLite/filesystem self-hosting and optional managed adapters described in `docs/VPS_MIGRATION.md`.
 
 ## Current security model
 

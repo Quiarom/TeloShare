@@ -94,7 +94,7 @@ For hosted Vercel/Supabase and Docker self-hosted deployments, see [docs/DEPLOYM
 
 ## API and SDK
 
-The HTTP API is documented in [docs/API.md](docs/API.md). The OSS launch/open-core model is documented in [docs/OSS_LAUNCH.md](docs/OSS_LAUNCH.md), and the VPS migration target is in [docs/VPS_MIGRATION.md](docs/VPS_MIGRATION.md). An alpha TypeScript client lives in [`packages/sdk`](packages/sdk/README.md):
+The HTTP API is documented in [docs/API.md](docs/API.md). The OSS launch/open-core model is documented in [docs/OSS_LAUNCH.md](docs/OSS_LAUNCH.md), and the simple VPS/adapter migration target is in [docs/VPS_MIGRATION.md](docs/VPS_MIGRATION.md). An alpha TypeScript client lives in [`packages/sdk`](packages/sdk/README.md):
 
 ```ts
 import { TeloShareClient } from '@teloshare/sdk';

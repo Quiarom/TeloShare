@@ -1,88 +1,97 @@
 # VPS migration plan
 
-TeLoShare should move away from Supabase/Appwrite and become a conventional self-hostable application. The target is not a large distributed system: one VPS can run the MVP and early SaaS cohort if the boundaries are clean.
+TeLoShare should become infrastructure-agnostic without over-engineering the first self-hosted release. Supabase should not be deleted: it can remain one optional backend adapter. The core product should also run with simpler building blocks.
 
-## Target architecture
+## Recommended simple architecture
 
 ```text
 Internet
   └─ Caddy 80/443
-      ├─ TeLoShare app/API container
-      ├─ PostgreSQL container or volume-backed service
-      └─ MinIO S3-compatible object storage
+      └─ TeLoShare app/API container
+          ├─ SQLite or PostgreSQL metadata adapter
+          └─ filesystem or S3-compatible object adapter
 ```
 
-Recommended initial VPS: **2 vCPU / 4 GB RAM / 80 GB NVMe**. A 1–2 GB VPS can run a demo, but 4 GB gives headroom for Docker builds, PostgreSQL, MinIO and log growth.
+For the first VPS deployment, prefer the simplest version:
 
-## Why this stack
+- **Caddy** for automatic HTTPS.
+- **SQLite** for metadata if a single VPS is enough.
+- **Filesystem storage** inside a Docker volume for uploaded objects.
+- Optional managed free tiers later: Neon/Postgres for metadata and Cloudflare R2/S3-compatible storage for objects.
 
-| Component | Replacement for | Reason |
-| --- | --- | --- |
-| PostgreSQL | Supabase database | Durable relational metadata, familiar SQL, easy backups |
-| MinIO | Supabase Storage | S3-compatible signed upload/download URLs, self-hostable |
-| Caddy | hosted reverse proxy | Automatic HTTPS, simple config, security headers |
-| Docker Compose | Supabase local stack | One-command reproducible deployment on a VPS |
+A 1–2 GB VPS may be enough for an alpha using SQLite/filesystem. Choose **2 vCPU / 4 GB RAM / 80 GB NVMe** only if you want more operational headroom, Docker builds on the VPS or multiple services.
 
-SQLite plus filesystem storage is a possible hobby/demo mode, but Postgres + MinIO is the better default because it matches multi-user production semantics and keeps the API close to the current implementation.
+## Adapter model
+
+The backend should expose two small interfaces:
+
+- `DropStore`: challenges, drops, audit events and session-revocation metadata.
+- `ObjectStore`: signed upload/download URLs or local mediated file responses, plus object deletion.
+
+Possible implementations:
+
+| Concern | Simple self-host | Managed/free-tier option | Existing optional adapter |
+| --- | --- | --- | --- |
+| Metadata | SQLite | Neon/Postgres, Turso/libsql | Supabase Postgres |
+| Files | Docker volume filesystem | Cloudflare R2, Backblaze B2, S3 | Supabase Storage |
+| HTTPS/proxy | Caddy | Caddy + Cloudflare DNS/proxy | Vercel |
+
+This avoids both extremes: no forced Supabase/Appwrite dependency and no forced MinIO/PostgreSQL cluster for a small MVP.
 
 ## Migration phases
 
 ### Phase 1 — isolate storage/database access
 
-Before buying the VPS, refactor server code behind two interfaces:
+Refactor current server code behind `DropStore` and `ObjectStore` without changing HTTP endpoints or SDK behavior. Keep the Supabase implementation as `SupabaseDropStore`/`SupabaseObjectStore`.
 
-- `DropStore`: challenge/session metadata, drops, audit events.
-- `ObjectStore`: signed upload URLs, signed download URLs, object deletion.
+### Phase 2 — implement simple self-hosted adapters
 
-The HTTP handlers and SDK contract should not change. This is the safest way to avoid breaking the working MVP.
+- SQLite metadata adapter for single-node deployments.
+- Filesystem object adapter using server-mediated downloads first; signed object URLs are optional optimization.
+- Preserve the existing public API contract and SDK tests.
 
-### Phase 2 — implement self-hosted adapters
+### Phase 3 — optional managed adapters
 
-- PostgreSQL adapter using migrations owned by TeLoShare.
-- MinIO/S3 adapter using the AWS/S3 SDK or a small signed-url implementation.
-- Keep Supabase adapter temporarily as a compatibility path if useful, but do not make new features depend on Supabase-specific APIs.
+Add adapters only when needed:
 
-### Phase 3 — VPS compose stack
+- PostgreSQL adapter compatible with Neon or plain Postgres.
+- S3-compatible object adapter compatible with R2/B2/S3.
+- These adapters can share most SQL/S3 logic and should not change product behavior.
 
-Add production-oriented compose services:
+### Phase 4 — VPS compose stack
+
+Initial compose should stay small:
 
 - `app`
-- `postgres` with named volume and healthcheck
-- `minio` with named volume and console optional
-- `caddy` with automatic HTTPS
-- optional `backups` sidecar or host cron job
+- `caddy`
+- named volume for SQLite/database files
+- named volume for object files
 
-### Phase 4 — migration/cutover
-
-1. Export existing drops/security events if any production data exists.
-2. Import metadata into PostgreSQL.
-3. Copy objects to MinIO preserving paths.
-4. Run smoke tests against the VPS.
-5. Switch DNS only after upload/download/access-denied/delete all pass.
+Postgres/MinIO should not be mandatory services. They can be documented as scale-out options, not defaults.
 
 ## Required runtime secrets
 
-These stay outside git:
+Keep these outside git:
 
 ```bash
-POSTGRES_PASSWORD=
-S3_ACCESS_KEY=
-S3_SECRET_KEY=
 WALLET_SESSION_SECRET=
+DATABASE_URL=        # only for managed/Postgres mode
+S3_ACCESS_KEY=       # only for external object-storage mode
+S3_SECRET_KEY=       # only for external object-storage mode
 ```
 
-The app should fail closed at startup if any required secret is absent.
+The app should fail closed at startup if required secrets for the selected adapter are absent.
 
 ## Operational baseline
 
 - UFW: allow only 22/80/443.
 - SSH keys only; disable password login.
 - Automatic security updates.
-- PostgreSQL dumps daily; object storage backed up or versioned.
 - Caddy HTTPS only; never expose app/container ports publicly.
+- Daily backup of the SQLite/database file and object volume, even if initially just encrypted off-VPS copies.
 - Centralize logs enough to inspect auth failures, upload failures and deletion events.
-- Configure secret scanning and push protection in GitHub before public launch.
+- Enable GitHub secret scanning and push protection before public launch.
 
 ## Current state
 
-The current implementation is still Supabase-backed. This document is the migration target; do not buy infrastructure until Phase 1 has landed and the SDK/API contract is stable enough that the migration does not break integrators.
+The current implementation is Supabase-backed. The intended path is to abstract it rather than delete it, then add a simpler SQLite/filesystem self-host mode. Do not buy infrastructure until the adapter boundary is in place and the SDK/API contract passes against the simple stack.

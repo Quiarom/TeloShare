@@ -15,7 +15,7 @@ Public repository:
 - Web reference app.
 - Core API implementation.
 - SDK.
-- Self-host compose stack.
+- Self-host compose stack with simple SQLite/filesystem defaults and optional managed adapters.
 - Schema/migrations.
 - Security model and verification tooling.
 
