@@ -24,5 +24,26 @@ export default tseslint.config(
         { allowConstantExport: true },
       ],
     },
+  },
+  {
+    files: ['e2e/**/*.ts'],
+    rules: {
+      // Playwright fixtures pass `use` as a callback parameter; it is not a React hook.
+      'react-hooks/rules-of-hooks': 'off',
+    },
+  },
+  {
+    files: ['plugins/**/*.ts'],
+    rules: {
+      // AST nodes from Babel/estree-walker are intentionally loosely typed here.
+      '@typescript-eslint/no-explicit-any': 'off',
+    },
+  },
+  {
+    files: ['src/components/ui/**/*.{ts,tsx}'],
+    rules: {
+      // shadcn/ui modules export both components and helper constants by design.
+      'react-refresh/only-export-components': 'off',
+    },
   }
 );

@@ -26,7 +26,7 @@ const Footer = () => {
           </a>
           <span className="text-border">·</span>
           <a
-            href="https://github.com"
+            href="https://github.com/Quiarom/TeloShare"
             target="_blank"
             rel="noopener noreferrer"
             className="text-sm text-muted-foreground transition-colors duration-200 hover:text-primary"

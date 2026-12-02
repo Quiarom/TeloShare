@@ -28,7 +28,8 @@ function Row({ label, children }: RowProps) {
 
 const Receipt = () => {
   const { dropId } = useParams<{ dropId: string }>();
-  const { publicKey } = useWallet();
+  const wallet = useWallet();
+  const { publicKey } = wallet;
 
   const [drop, setDrop] = useState<Drop | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,9 +43,8 @@ const Receipt = () => {
       setLoading(true);
       setError(null);
       try {
-        const walletAddr = publicKey?.toBase58();
-        const result = await fetchDrop(dropId, walletAddr);
-        if (!cancelled) setDrop(result);
+        const result = await fetchDrop(dropId, publicKey ? wallet : undefined);
+        if (!cancelled) setDrop(result.drop);
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'No se pudo cargar los detalles.');
       } finally {
@@ -53,7 +53,7 @@ const Receipt = () => {
     };
     load();
     return () => { cancelled = true; };
-  }, [dropId, publicKey]);
+  }, [dropId, publicKey, wallet]);
 
   const handleCopyProof = useCallback(() => {
     if (!drop) return;

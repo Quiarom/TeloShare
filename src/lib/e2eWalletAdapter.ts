@@ -3,7 +3,8 @@ import {
   WalletName,
   WalletReadyState,
 } from '@solana/wallet-adapter-base';
-import { Keypair, PublicKey, Transaction, VersionedTransaction } from '@solana/web3.js';
+import { Keypair, PublicKey, Transaction, type TransactionVersion, VersionedTransaction } from '@solana/web3.js';
+import nacl from 'tweetnacl';
 
 export const E2EWalletName = 'E2ETestWallet' as WalletName<'E2ETestWallet'>;
 
@@ -21,6 +22,7 @@ export class E2EWalletAdapter extends BaseSignerWalletAdapter {
   // Minimal inline SVG icon — avoids external asset dependency in tests
   readonly icon =
     'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzE0ZjE5NSIvPjx0ZXh0IHg9IjE2IiB5PSIyMiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzA4MGEwZiIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSI+RTJFPC90ZXh0Pjwvc3ZnPg==';
+  readonly supportedTransactionVersions = new Set<TransactionVersion>(['legacy', 0]);
 
   private readonly _keypair: Keypair;
   private _publicKey: PublicKey | null = null;
@@ -84,6 +86,10 @@ export class E2EWalletAdapter extends BaseSignerWalletAdapter {
   async disconnect(): Promise<void> {
     this._publicKey = null;
     this.emit('disconnect');
+  }
+
+  async signMessage(message: Uint8Array): Promise<Uint8Array> {
+    return nacl.sign.detached(message, this._keypair.secretKey);
   }
 
   async signTransaction<T extends Transaction | VersionedTransaction>(

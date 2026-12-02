@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible problem in TeLoShare
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the expected and actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      placeholder: "1. Go to...\n2. Connect...\n3. Click..."
+    validations:
+      required: true
+  - type: input
+    id: route
+    attributes:
+      label: Route or area
+      placeholder: "/create, /drop/:id, Supabase, Anchor, wallet"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      render: text

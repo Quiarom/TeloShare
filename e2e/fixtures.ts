@@ -1,6 +1,8 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { installMockApi } from './mockApi';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { Keypair } from '@solana/web3.js';
 
 export type WalletFixtures = {
   walletPage: Page;
@@ -14,7 +16,7 @@ function loadWalletSecret(): string {
   try {
     return readFileSync(resolve(process.cwd(), '.e2e-wallet.json'), 'utf-8').trim();
   } catch {
-    return '';
+    return JSON.stringify(Array.from(Keypair.generate().secretKey));
   }
 }
 
@@ -30,6 +32,7 @@ export const test = base.extend<WalletFixtures>({
   // Override base `page` so landing tests are also clean.
   page: async ({ page }, use) => {
     await blockNoahOverlay(page);
+    await installMockApi(page);
     await use(page);
   },
 
