@@ -1,0 +1,12 @@
+{$TELOSHARE_DOMAIN} {
+	encode zstd gzip
+
+	reverse_proxy teloshare:4173
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

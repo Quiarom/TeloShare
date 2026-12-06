@@ -21,8 +21,35 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173').then((response)=>process.exit(response.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     volumes:
       - teloshare-data:/data
 
+  caddy:
+    image: caddy:2-alpine
+    profiles:
+      - public
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      TELOSHARE_DOMAIN: ${TELOSHARE_DOMAIN:-localhost}
+    depends_on:
+      teloshare:
+        condition: service_healthy
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
 volumes:
   teloshare-data:
+  caddy-data:
+  caddy-config:
