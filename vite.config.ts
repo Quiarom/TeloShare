@@ -2,7 +2,6 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { Readable } from "node:stream";
 import { handleAuthChallenge, handleAuthVerify } from "./server/handlers/auth";
 import {
   handleCreateDrop,
@@ -32,14 +31,14 @@ function apiHandlerFor(pathname: string, method: string): ApiHandler | null {
   return null;
 }
 
-async function readRequestBody(req: IncomingMessage): Promise<Buffer | undefined> {
+async function readRequestBody(req: IncomingMessage, maxBytes = 1024 * 1024): Promise<Buffer | undefined> {
   if (!["POST", "PUT", "PATCH"].includes(req.method ?? "")) return undefined;
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     size += part.length;
-    if (size > 1024 * 1024) throw new Error("Request body too large");
+    if (size > maxBytes) throw new Error("Request body too large");
     chunks.push(part);
   }
   return chunks.length ? Buffer.concat(chunks) : undefined;
@@ -63,9 +62,7 @@ function addApiMiddleware(server: { middlewares: { use: (handler: (req: Incoming
 
         try {
           const isFileUpload = (req.method ?? "") === "PUT" && rawUrl.startsWith("/api/files/upload/");
-          const body = isFileUpload
-            ? Readable.toWeb(req) as unknown as ReadableStream
-            : await readRequestBody(req);
+          const body = await readRequestBody(req, isFileUpload ? 52 * 1024 * 1024 : undefined);
           const headers = new Headers();
           for (const [key, value] of Object.entries(req.headers)) {
             if (Array.isArray(value)) headers.set(key, value.join(","));
@@ -77,8 +74,11 @@ function addApiMiddleware(server: { middlewares: { use: (handler: (req: Incoming
             headers,
             body,
           };
-          if (isFileUpload) requestInit.duplex = "half";
-          const request = new Request(new URL(rawUrl, `http://${req.headers.host ?? "localhost"}`), requestInit);
+          const forwardedProtoHeader = req.headers["x-forwarded-proto"];
+          const forwardedProto = Array.isArray(forwardedProtoHeader) ? forwardedProtoHeader[0] : forwardedProtoHeader;
+          const forwardedProtocol = forwardedProto?.split(",")[0]?.trim();
+          const protocol = forwardedProtocol === "https" ? "https" : "http";
+          const request = new Request(new URL(rawUrl, `${protocol}://${req.headers.host ?? "localhost"}`), requestInit);
           const response = await handler(request);
           res.statusCode = response.status;
           response.headers.forEach((value, key) => res.setHeader(key, value));
