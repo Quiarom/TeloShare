@@ -15,33 +15,50 @@ if [ "$confirmation" != "--yes" ]; then
   exit 1
 fi
 
-tmp_dir=$(mktemp -d)
-cleanup() {
-  rm -rf "$tmp_dir"
-}
-trap cleanup EXIT
-
-tar -xzf "$archive" -C "$tmp_dir"
-db_file=$(find "$tmp_dir" -maxdepth 1 -type f -name '*.db' | head -n 1)
-if [ -z "$db_file" ]; then
-  echo "Backup archive does not contain a SQLite database backup" >&2
+if ! tar -tzf "$archive" >/dev/null 2>&1; then
+  echo "Backup archive is not a readable tar.gz file" >&2
   exit 1
 fi
 
 echo "Stopping teloshare before restoring..."
 docker compose stop teloshare >/dev/null
 
-echo "Restoring SQLite metadata..."
-cat "$db_file" | docker compose run --rm --no-deps -T teloshare sh -c '
-rm -f /data/teloshare.db /data/teloshare.db-journal /data/teloshare.db-wal /data/teloshare.db-shm &&
-cat > /data/teloshare.db
-'
+echo "Extracting the backup into a staging directory inside the data volume..."
+if ! cat "$archive" | docker compose run --rm --no-deps -T teloshare sh -c '
+set -e
+rm -rf /data/.restore-new
+mkdir -p /data/.restore-new
+cd /data/.restore-new
+tar -xzf -
+test -f teloshare.db
+'; then
+  echo "Restore failed before touching current data; service will remain stopped" >&2
+  docker compose run --rm --no-deps -T teloshare rm -rf /data/.restore-new >/dev/null 2>&1 || true
+  exit 1
+fi
 
-echo "Restoring object files..."
-if [ -d "$tmp_dir/objects" ]; then
-  tar -C "$tmp_dir" -cf - objects | docker compose run --rm --no-deps -T teloshare sh -c 'rm -rf /data/objects && cd /data && tar -xf -'
-else
-  docker compose run --rm --no-deps -T teloshare rm -rf /data/objects
+echo "Swapping restored data into place while preserving the previous data as .restore-old..."
+if ! docker compose run --rm --no-deps -T teloshare sh -c '
+set -e
+cd /data
+rm -rf .restore-old
+mkdir .restore-old
+for item in * .[!.]* ..?*; do
+  [ -e "$item" ] || continue
+  case "$item" in
+    .restore-new|.restore-old) continue ;;
+  esac
+  mv "$item" .restore-old/
+done
+for item in .restore-new/* .restore-new/.[!.]* .restore-new/..?*; do
+  [ -e "$item" ] || continue
+  mv "$item" .
+done
+rmdir .restore-new
+rm -rf .restore-old
+'; then
+  echo "Restore failed during final swap; previous data is preserved in /data/.restore-old and service remains stopped" >&2
+  exit 1
 fi
 
 echo "Starting teloshare..."

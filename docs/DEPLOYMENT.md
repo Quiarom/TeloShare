@@ -125,9 +125,9 @@ For the simple SQLite + filesystem mode, use the repository scripts on the VPS:
 ./scripts/restore-selfhost.sh backups/teloshare-selfhost-<timestamp>.tar.gz --yes
 ```
 
-The backup script uses SQLite's online backup API before archiving object files, so it does not copy the live database file directly. Store backups off the VPS as well; a cron entry alone does not protect against host loss. Test restores before relying on them.
+The backup script briefly stops the app and archives the quiescent `/data` volume instead of copying files while the service is writing. Archives are created with owner-only permissions because they can contain private share metadata and files. Store backups off the VPS as well; a cron entry alone does not protect against host loss. Test restores before relying on them.
 
-These scripts are only for the simple self-hosted adapter pair. With Supabase or managed Postgres/S3 adapters, use that provider's backup/export mechanisms instead.
+These scripts are only for the simple self-hosted adapter pair with `FILE_STORAGE_ROOT` inside `/data`. With Supabase or managed Postgres/S3 adapters, or an object root mounted outside `/data`, use that provider/mount's backup/export mechanisms instead.
 
 ## Operational notes
 
