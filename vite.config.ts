@@ -11,6 +11,7 @@ import {
   handleOpenDrop,
   handleUpdateSolanaTx,
 } from "./server/handlers/drops";
+import { handleFileDownload, handleFileUpload, isValidUploadToken } from "./server/backends/filesystem";
 
 type ApiHandler = (request: Request) => Promise<Response>;
 
@@ -25,17 +26,19 @@ function apiHandlerFor(pathname: string, method: string): ApiHandler | null {
   if ((method === "GET" || method === "DELETE") && /^\/api\/drops\/[^/]+$/.test(normalized)) return handleDropResource;
   if (method === "POST" && /^\/api\/drops\/[^/]+\/open$/.test(normalized)) return handleOpenDrop;
   if (method === "POST" && /^\/api\/drops\/[^/]+\/solana$/.test(normalized)) return handleUpdateSolanaTx;
+  if (method === "PUT" && /^\/api\/files\/upload\/[^/]+$/.test(normalized)) return handleFileUpload;
+  if (method === "GET" && /^\/api\/files\/download\/[^/]+$/.test(normalized)) return handleFileDownload;
   return null;
 }
 
-async function readRequestBody(req: IncomingMessage): Promise<Buffer | undefined> {
+async function readRequestBody(req: IncomingMessage, maxBytes = 1024 * 1024): Promise<Buffer | undefined> {
   if (!["POST", "PUT", "PATCH"].includes(req.method ?? "")) return undefined;
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     size += part.length;
-    if (size > 1024 * 1024) throw new Error("Request body too large");
+    if (size > maxBytes) throw new Error("Request body too large");
     chunks.push(part);
   }
   return chunks.length ? Buffer.concat(chunks) : undefined;
@@ -58,18 +61,33 @@ function addApiMiddleware(server: { middlewares: { use: (handler: (req: Incoming
         }
 
         try {
-          const body = await readRequestBody(req);
+          const isFileUpload = (req.method ?? "") === "PUT" && rawUrl.startsWith("/api/files/upload/");
+          if (isFileUpload) {
+            const token = rawUrl.match(/^\/api\/files\/upload\/([^/?]+)/)?.[1];
+            if (!isValidUploadToken(token ? decodeURIComponent(token) : null)) {
+              res.statusCode = 401;
+              res.setHeader("content-type", "application/json");
+              res.end(JSON.stringify({ error: "Invalid or expired upload URL" }));
+              return;
+            }
+          }
+          const body = await readRequestBody(req, isFileUpload ? 52 * 1024 * 1024 : undefined);
           const headers = new Headers();
           for (const [key, value] of Object.entries(req.headers)) {
             if (Array.isArray(value)) headers.set(key, value.join(","));
             else if (value) headers.set(key, value);
           }
 
-          const request = new Request(new URL(rawUrl, `http://${req.headers.host ?? "localhost"}`), {
+          const requestInit: RequestInit & { duplex?: "half" } = {
             method: req.method,
             headers,
             body,
-          });
+          };
+          const forwardedProtoHeader = req.headers["x-forwarded-proto"];
+          const forwardedProto = Array.isArray(forwardedProtoHeader) ? forwardedProtoHeader[0] : forwardedProtoHeader;
+          const forwardedProtocol = forwardedProto?.split(",")[0]?.trim();
+          const protocol = forwardedProtocol === "https" ? "https" : "http";
+          const request = new Request(new URL(rawUrl, `${protocol}://${req.headers.host ?? "localhost"}`), requestInit);
           const response = await handler(request);
           res.statusCode = response.status;
           response.headers.forEach((value, key) => res.setHeader(key, value));

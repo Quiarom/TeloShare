@@ -66,7 +66,7 @@ export interface UploadTarget {
 }
 
 export interface ObjectStore {
-  createUploadTarget(path: string): Promise<UploadTarget>;
-  createDownloadUrl(path: string, expiresInSeconds: number): Promise<string | null>;
+  createUploadTarget(path: string, baseUrl?: string): Promise<UploadTarget>;
+  createDownloadUrl(path: string, expiresInSeconds: number, baseUrl?: string): Promise<string | null>;
   deleteObject(path: string): Promise<void>;
 }

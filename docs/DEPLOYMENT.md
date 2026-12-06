@@ -51,6 +51,8 @@ The smoke test verifies real wallet challenge signing, session verification, tex
    SUPABASE_URL=https://<project-ref>.supabase.co
    SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
    WALLET_SESSION_SECRET=<random at least 32 characters>
+   DROP_STORE_BACKEND=supabase
+   OBJECT_STORE_BACKEND=supabase
    VITE_SOLANA_RPC_URL=https://api.devnet.solana.com
    VITE_PROOFDROP_PROGRAM_ID=<optional deployed program id>
    ```
@@ -68,7 +70,7 @@ The Dockerfile packages the built client plus the local API middleware using `vi
 
 ```bash
 cp .env.example .env
-# fill production Supabase/server values
+# fill WALLET_SESSION_SECRET; the example selects sqlite/filesystem for simple self-hosting
 docker compose up --build
 ```
 
@@ -76,7 +78,7 @@ Compose forwards `VITE_SOLANA_RPC_URL` and `VITE_PROOFDROP_PROGRAM_ID` as Docker
 
 The compose port is bound to localhost by default because wallet bearer tokens and private content must not be exposed over plain HTTP on a LAN. Put the service behind a TLS-terminating reverse proxy before exposing it beyond the host.
 
-Open `http://localhost:4173`.
+Open `http://localhost:4173`. With the provided `.env.example`, Compose persists SQLite metadata and object files in the `teloshare-data` volume. If backend variables are omitted, Compose falls back to the Supabase adapters for compatibility with existing deployments; set `DROP_STORE_BACKEND=sqlite` and `OBJECT_STORE_BACKEND=filesystem` explicitly for the simple self-hosted mode.
 
 For a fully local Supabase dependency, run the Supabase local stack separately and use `SUPABASE_URL=http://host.docker.internal:54321` in the `.env` consumed by Docker Compose. The compose file maps `host.docker.internal` on Linux and defaults `PUBLIC_SUPABASE_URL` to `http://127.0.0.1:54321` so signed upload/download URLs returned to browsers remain reachable outside the container. Hosted Supabase URLs work without that special case.
 
