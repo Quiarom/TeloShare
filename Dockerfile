@@ -2,7 +2,7 @@
 
 FROM public.ecr.aws/docker/library/node:22-alpine AS base
 WORKDIR /app
-RUN apk add --no-cache python3 make g++ git linux-headers libusb-dev eudev-dev && corepack enable
+RUN apk add --no-cache python3 make g++ git linux-headers libusb-dev eudev-dev && corepack enable && corepack prepare pnpm@11.15.1 --activate
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
