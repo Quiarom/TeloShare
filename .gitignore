@@ -40,3 +40,4 @@ playwright/.cache/
 
 # TypeScript build cache
 *.tsbuildinfo
+data/

@@ -51,5 +51,5 @@ export function extractDropId(request: Request): string | null {
   const match = pathname.match(/\/api\/drops\/([^/]+)(?:\/|$)/);
   if (!match) return null;
   const id = decodeURIComponent(match[1]);
-  return validateUuid(id) ? id : null;
+  return validateUuid(id) ? id.toLowerCase() : null;
 }
