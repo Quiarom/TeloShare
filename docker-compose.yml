@@ -1,5 +1,12 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   teloshare:
+    logging: *default-logging
     build:
       context: .
       args:
@@ -31,6 +38,7 @@ services:
       - teloshare-data:/data
 
   caddy:
+    logging: *default-logging
     image: caddy:2-alpine
     profiles:
       - public
