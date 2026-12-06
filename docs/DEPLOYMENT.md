@@ -104,7 +104,7 @@ The optional `public` Compose profile adds Caddy in front of the app. Caddy term
 4. Verify HTTPS and the API contract:
 
    ```bash
-   curl -I https://share.example.com
+   curl https://share.example.com/api/health
    pnpm test:smoke https://share.example.com
    ```
 
@@ -134,5 +134,6 @@ These scripts are only for the simple self-hosted adapter pair with `FILE_STORAG
 - Apply migrations before starting the app.
 - Rotate `WALLET_SESSION_SECRET` to invalidate all existing wallet sessions.
 - Compose caps json-file logs at 10 MB per file with 3 rotated files per service.
+- Point uptime monitoring at `/api/health`; it verifies that the configured metadata store can answer a query, not just that the static frontend serves.
 - Back up the `teloshare-data` volume with `scripts/backup-selfhost.sh` in SQLite/filesystem mode, or use provider backups for Postgres/Supabase/S3 adapters.
 - Current known production gaps are documented in `SECURITY.md`: no E2E encryption, no session revocation before expiry, no malware scanning, and no distributed rate limiting across all endpoints.

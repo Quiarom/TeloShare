@@ -96,4 +96,4 @@ The app should fail closed at startup if required secrets for the selected adapt
 
 The server routes persistence through `DropStore`/`ObjectStore` interfaces. Supabase remains an optional adapter, while SQLite metadata and filesystem object storage are implemented and smoke-tested end-to-end locally and in Docker Compose. Caddy HTTPS is available through the `public` Compose profile.
 
-Backup/restore scripts and log rotation are implemented for the simple self-hosted mode. Remaining VPS hardening before a production public launch: uptime/log monitoring, host firewall setup, resource limits, and a real-domain smoke test.
+Backup/restore scripts and log rotation are implemented for the simple self-hosted mode. Remaining VPS hardening before a production public launch: external uptime monitoring against `/api/health`, host firewall setup, resource limits, and a real-domain smoke test.
