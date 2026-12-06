@@ -60,14 +60,14 @@ Add adapters only when needed:
 
 ### Phase 4 — VPS compose stack
 
-Initial compose should stay small:
+The public compose stack stays small:
 
 - `app`
-- `caddy`
-- named volume for SQLite/database files
-- named volume for object files; a custom `FILE_STORAGE_ROOT` must also be backed by a persistent mount/volume
+- `caddy` through the optional `public` profile
+- one named volume for SQLite metadata and filesystem objects
+- Caddy volumes for certificate state; a custom `FILE_STORAGE_ROOT` must also be backed by a persistent mount/volume
 
-Postgres/MinIO should not be mandatory services. They can be documented as scale-out options, not defaults.
+Postgres/MinIO are not mandatory services. They can be documented as scale-out options, not defaults.
 
 ## Required runtime secrets
 
@@ -94,4 +94,6 @@ The app should fail closed at startup if required secrets for the selected adapt
 
 ## Current state
 
-The current implementation is Supabase-backed, but the server now routes persistence through `DropStore`/`ObjectStore` interfaces with Supabase as the first adapter. SQLite metadata and filesystem object adapters now exist for simple self-hosting; the remaining critical piece is end-to-end smoke coverage and deployment hardening before finalizing the VPS stack.
+The server routes persistence through `DropStore`/`ObjectStore` interfaces. Supabase remains an optional adapter, while SQLite metadata and filesystem object storage are implemented and smoke-tested end-to-end locally and in Docker Compose. Caddy HTTPS is available through the `public` Compose profile.
+
+Remaining VPS hardening before a production public launch: backup/restore runbooks, uptime/log monitoring, host firewall setup, resource limits, and a real-domain smoke test.

@@ -80,11 +80,41 @@ The compose port is bound to localhost by default because wallet bearer tokens a
 
 Open `http://localhost:4173`. With the provided `.env.example`, Compose persists SQLite metadata and object files in the `teloshare-data` volume. If backend variables are omitted, Compose falls back to the Supabase adapters for compatibility with existing deployments; set `DROP_STORE_BACKEND=sqlite` and `OBJECT_STORE_BACKEND=filesystem` explicitly for the simple self-hosted mode.
 
+
+## VPS deployment with Caddy HTTPS
+
+The optional `public` Compose profile adds Caddy in front of the app. Caddy terminates TLS, redirects HTTP to HTTPS, forwards the correct proxy headers and keeps the app itself bound to localhost.
+
+1. Point the VPS DNS `A`/`AAAA` record at the server and open only ports 22, 80 and 443.
+2. Configure `.env` with at least:
+
+   ```bash
+   WALLET_SESSION_SECRET=<random at least 32 characters>
+   DROP_STORE_BACKEND=sqlite
+   OBJECT_STORE_BACKEND=filesystem
+   TELOSHARE_DOMAIN=share.example.com
+   ```
+
+3. Build and start the public stack:
+
+   ```bash
+   docker compose --profile public up -d --build
+   ```
+
+4. Verify HTTPS and the API contract:
+
+   ```bash
+   curl -I https://share.example.com
+   pnpm test:smoke https://share.example.com
+   ```
+
+Caddy stores certificate state in the `caddy-data` and `caddy-config` volumes. Application metadata and uploaded objects remain in the `teloshare-data` volume under `/data`.
+
 For a fully local Supabase dependency, run the Supabase local stack separately and use `SUPABASE_URL=http://host.docker.internal:54321` in the `.env` consumed by Docker Compose. The compose file maps `host.docker.internal` on Linux and defaults `PUBLIC_SUPABASE_URL` to `http://127.0.0.1:54321` so signed upload/download URLs returned to browsers remain reachable outside the container. Hosted Supabase URLs work without that special case.
 
 ## Operational notes
 
 - Apply migrations before starting the app.
 - Rotate `WALLET_SESSION_SECRET` to invalidate all existing wallet sessions.
-- Back up both Postgres and Supabase Storage objects.
+- Back up the `teloshare-data` volume (SQLite metadata and filesystem objects), or both Postgres and Supabase Storage objects when using the Supabase adapters. Prefer SQLite online backups or a short maintenance stop over copying a live database file.
 - Current known production gaps are documented in `SECURITY.md`: no E2E encryption, no session revocation before expiry, no malware scanning, and no distributed rate limiting across all endpoints.
