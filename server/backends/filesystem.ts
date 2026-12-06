@@ -14,7 +14,7 @@ interface FileTokenPayload {
 }
 
 function storageRoot(): string {
-  return process.env.FILE_STORAGE_ROOT ?? join(homedir(), '.teloshare', 'objects');
+  return process.env.FILE_STORAGE_ROOT?.trim() || join(homedir(), '.teloshare', 'objects');
 }
 
 function secret(): string {
