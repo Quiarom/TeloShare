@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 backup_dir=${1:-backups}
 mkdir -p "$backup_dir"
+chmod 700 "$backup_dir" 2>/dev/null || true
 
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
 db_name="teloshare-backup-${timestamp}.db"
@@ -35,5 +37,6 @@ else
 fi
 ' > "$output"
 
-tar -tzf "$output" | grep -q "$db_name"
+chmod 600 "$output"
+tar -tzf "$output" | awk -v name="$db_name" '$0 == name { found=1 } END { exit !found }'
 echo "Backup written to $output"
