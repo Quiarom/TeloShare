@@ -65,7 +65,7 @@ Initial compose should stay small:
 - `app`
 - `caddy`
 - named volume for SQLite/database files
-- named volume for object files
+- named volume for object files; a custom `FILE_STORAGE_ROOT` must also be backed by a persistent mount/volume
 
 Postgres/MinIO should not be mandatory services. They can be documented as scale-out options, not defaults.
 
