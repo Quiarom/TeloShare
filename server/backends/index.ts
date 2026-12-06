@@ -1,3 +1,4 @@
+import { SqliteDropStore } from './sqlite';
 import { SupabaseDropStore, SupabaseObjectStore } from './supabase';
 import type { DropStore, ObjectStore } from './types';
 
@@ -7,8 +8,9 @@ let objectStore: ObjectStore | undefined;
 export function getDropStore(): DropStore {
   if (!dropStore) {
     const backend = process.env.DROP_STORE_BACKEND ?? 'supabase';
-    if (backend !== 'supabase') throw new Error(`Unsupported DROP_STORE_BACKEND: ${backend}`);
-    dropStore = new SupabaseDropStore();
+    if (backend === 'sqlite') dropStore = new SqliteDropStore();
+    else if (backend === 'supabase') dropStore = new SupabaseDropStore();
+    else throw new Error(`Unsupported DROP_STORE_BACKEND: ${backend}`);
   }
   return dropStore;
 }
