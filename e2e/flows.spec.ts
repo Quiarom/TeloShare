@@ -1,26 +1,15 @@
 /**
  * TeLoShare — E2E test suite
  *
- * Requires:
- *   - .e2e-wallet.json present (run scripts/e2e-wallet-setup.sh once)
- *   - .env present with VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY
- *   - pnpm dev reachable at localhost:5173 (Playwright starts it)
- *
- * Wallet: E2EWalletAdapter auto-connects via localStorage fixture.
- * Supabase: tests write real drops to devnet. Clean up manually if needed.
- * On-chain proof: skipped gracefully when Anchor program is not deployed.
+ * These tests exercise the real browser and wallet-adapter flow while mocking
+ * the server API. They validate UI contracts and client behavior without
+ * requiring a live Supabase project in CI.
  */
 
 import { test, expect } from './fixtures';
+import type { Page } from '@playwright/test';
 
-// Shortened pubkey for the E2E test wallet
-// solana-keygen pubkey .e2e-wallet.json → BkiqosvSQyrb5ipA7ygaUKePQ3SuGUcRfhZ8Q7h8K274
-const WALLET_PREFIX = 'Bkiqo';
-
-// Helper: wait for wallet to finish connecting (WalletMultiButton shows pubkey)
-async function waitForWalletConnected(page: import('@playwright/test').Page) {
-  // The wallet-adapter-react-ui WalletMultiButton shows the truncated pubkey
-  // when connected. Wait until it stops showing "Connect Wallet".
+async function waitForWalletConnected(page: Page) {
   await page.waitForFunction(
     () => {
       const btn = document.querySelector('.wallet-adapter-button');
@@ -30,170 +19,130 @@ async function waitForWalletConnected(page: import('@playwright/test').Page) {
   );
 }
 
-// ── 1. Landing page ──────────────────────────────────────────────────────────
+async function createPublicTextDrop(page: Page, content: string): Promise<string> {
+  await page.goto('/create');
+  await waitForWalletConnected(page);
+  await page.fill('textarea#drop-content', content);
+  await page.getByRole('button', { name: 'Link público' }).click();
+  await page.getByRole('button', { name: 'Crear share' }).click();
+  await expect(page.getByRole('heading', { name: 'Listo.' })).toBeVisible({ timeout: 15_000 });
 
-test('landing page renders with correct headline', async ({ page }) => {
+  const shareText = await page.locator('text=/\\/drop\\//').first().textContent();
+  expect(shareText).toBeTruthy();
+  return shareText!.trim();
+}
+
+test('landing page renders the current value proposition', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('h1')).toContainText('Paste.');
-  await expect(page.locator('h1')).toContainText('Drop.');
-  await expect(page.locator('h1')).toContainText('Prove.');
+  await expect(page.locator('h1')).toContainText('Comparte por link.');
+  await expect(page.locator('h1')).toContainText('Abre con wallet.');
 });
 
-test('landing page has How it Works section', async ({ page }) => {
+test('landing page explains the sharing flow', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#how-it-works')).toBeVisible();
-  await expect(page.getByText('Paste or Upload')).toBeVisible();
-  await expect(page.getByText('Hash in the Browser')).toBeVisible();
-  await expect(page.getByText('Share the Link')).toBeVisible();
-  await expect(page.getByText('Verify Anytime')).toBeVisible();
+  await expect(page.getByText('Creas un share.')).toBeVisible();
+  await expect(page.getByText('Decides quién lo abre.')).toBeVisible();
+  await expect(page.getByText('Sin cuentas raras.')).toBeVisible();
+  await expect(page.getByText('Quedan los detalles.')).toBeVisible();
 });
-
-// ── 2. Wallet auto-connect ────────────────────────────────────────────────────
 
 test('E2E wallet auto-connects on page load', async ({ walletPage: page }) => {
   await page.goto('/');
   await waitForWalletConnected(page);
-
-  // WalletMultiButton shows truncated pubkey when connected
   const walletBtn = page.locator('.wallet-adapter-button');
   await expect(walletBtn).not.toContainText('Select Wallet');
   await expect(walletBtn).not.toContainText('Connect Wallet');
-  // Should contain part of our pubkey
-  await expect(walletBtn).toContainText(WALLET_PREFIX.slice(0, 4));
 });
-
-// ── 3. Create public text drop ────────────────────────────────────────────────
 
 test('create public text drop — full flow', async ({ walletPage: page }) => {
   await page.goto('/create');
   await waitForWalletConnected(page);
 
-  // Fill title
   await page.fill('#drop-title', 'E2E Test Drop');
+  await page.fill('textarea#drop-content', `Hello from Playwright E2E test — ${Date.now()}`);
+  await page.getByRole('button', { name: 'Link público' }).click();
 
-  // Content is already in Text mode by default — fill textarea
-  const textarea = page.locator('textarea[id="drop-content"]');
-  await textarea.fill('Hello from Playwright E2E test — ' + Date.now());
+  await page.getByRole('button', { name: 'Ver huella' }).click();
+  await expect(page.getByText('Huella SHA-256')).toBeVisible({ timeout: 5_000 });
 
-  // Access mode should default to Public Link — no change needed
-
-  // Preview hash
-  await page.getByRole('button', { name: 'Preview Hash' }).click();
-  await expect(page.locator('p.font-mono.text-xs')).toBeVisible({ timeout: 5_000 });
-
-  // Submit
-  await page.getByRole('button', { name: 'Drop & Prove' }).click();
-
-  // Success screen: share link + SHA-256 hash visible
-  await expect(page.getByText('Drop created')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('Share Link')).toBeVisible();
-  await expect(page.getByText('SHA-256 Hash')).toBeVisible();
-
-  // Copy the share URL for the next assertion
-  const shareInput = page.locator('.font-mono').first();
-  const shareUrl = await shareInput.textContent();
-  expect(shareUrl).toMatch(/\/drop\//);
+  await page.getByRole('button', { name: 'Crear share' }).click();
+  await expect(page.getByRole('heading', { name: 'Listo.' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Link del share')).toBeVisible();
+  await expect(page.getByText('Huella del contenido')).toBeVisible();
 });
 
-// ── 4. View public drop ───────────────────────────────────────────────────────
-
-test('created drop is viewable via share URL', async ({ walletPage: page }) => {
-  // Create a drop first
-  await page.goto('/create');
-  await waitForWalletConnected(page);
-
+test('created public drop is viewable via share URL', async ({ walletPage: page }) => {
   const uniqueContent = `E2E viewable drop ${Date.now()}`;
-  await page.fill('textarea[id="drop-content"]', uniqueContent);
-  await page.getByRole('button', { name: 'Drop & Prove' }).click();
-  await expect(page.getByText('Drop created')).toBeVisible({ timeout: 15_000 });
+  const shareUrl = await createPublicTextDrop(page, uniqueContent);
 
-  // Extract share URL from the displayed text
-  const shareBox = page.locator('div.font-mono.text-sm').first();
-  const shareUrl = await shareBox.textContent();
-  expect(shareUrl).toBeTruthy();
-
-  // Navigate to the drop
-  await page.goto(shareUrl!.trim());
+  await page.goto(shareUrl);
   await expect(page.getByText(uniqueContent).first()).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('Proof Details')).toBeVisible();
+  await expect(page.getByText('Detalles del envío')).toBeVisible();
 });
-
-// ── 5. Receipt page ───────────────────────────────────────────────────────────
 
 test('receipt page loads for a public drop', async ({ walletPage: page }) => {
-  // Create a drop
-  await page.goto('/create');
-  await waitForWalletConnected(page);
-
-  await page.fill('textarea[id="drop-content"]', `Receipt test ${Date.now()}`);
-  await page.getByRole('button', { name: 'Drop & Prove' }).click();
-  await expect(page.getByText('Drop created')).toBeVisible({ timeout: 15_000 });
-
-  // Grab share URL and derive the drop ID
-  const shareBox = page.locator('div.font-mono.text-sm').first();
-  const shareUrl = (await shareBox.textContent())?.trim() ?? '';
+  const shareUrl = await createPublicTextDrop(page, `Receipt test ${Date.now()}`);
   const dropId = shareUrl.split('/drop/')[1];
   expect(dropId).toBeTruthy();
 
-  // Navigate directly to receipt
   await page.goto(`/receipt/${dropId}`);
-  await expect(page.getByText('Drop Receipt')).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('A readable proof of this digital handoff.')).toBeVisible();
-  await expect(page.getByText('SHA-256 Hash')).toBeVisible();
-  await expect(page.getByText('Sender')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Copy Proof' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Detalles del share' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Huella del contenido', { exact: true })).toBeVisible();
+  await expect(page.getByText('Remitente', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copiar detalles' })).toBeVisible();
 });
 
-// ── 6. Wallet-gated drop — access denied ──────────────────────────────────────
-
-test('wallet-gated drop blocks non-recipient', async ({ walletPage: page }) => {
-  // Create a wallet-gated drop targeted at SystemProgram (unreachable wallet)
-  const DUMMY_RECIPIENT = '11111111111111111111111111111111';
-
+test('wallet-gated drop cannot be read without wallet authorization', async ({ walletPage: page }) => {
   await page.goto('/create');
   await waitForWalletConnected(page);
 
-  await page.fill('textarea[id="drop-content"]', `Gated test ${Date.now()}`);
+  await page.fill('textarea#drop-content', `Gated test ${Date.now()}`);
+  await page.getByRole('button', { name: 'Solo con wallet' }).click();
+  await page.fill('input[aria-label="Dirección de wallet destinataria"]', '11111111111111111111111111111111');
+  await page.getByRole('button', { name: 'Crear share' }).click();
+  await expect(page.getByRole('heading', { name: 'Listo.' })).toBeVisible({ timeout: 15_000 });
 
-  // Switch to Wallet Gate
-  await page.getByRole('button', { name: 'Wallet Gate' }).click();
-  await page.fill('input[aria-label="Recipient wallet address"]', DUMMY_RECIPIENT);
+  const shareText = await page.locator('text=/\\/drop\\//').first().textContent();
+  const dropId = shareText!.trim().split('/drop/')[1];
+  const response = await page.evaluate(async (id) => {
+    const res = await fetch(`/api/drops/${id}`);
+    return res.status;
+  }, dropId);
 
-  await page.getByRole('button', { name: 'Drop & Prove' }).click();
-  await expect(page.getByText('Drop created')).toBeVisible({ timeout: 15_000 });
-
-  // Grab the share URL
-  const shareBox = page.locator('div.font-mono.text-sm').first();
-  const shareUrl = (await shareBox.textContent())?.trim() ?? '';
-  expect(shareUrl).toBeTruthy();
-
-  // Open the drop with the current wallet (not the recipient) — should be blocked
-  await page.goto(shareUrl);
-
-  // The drop should not render its content — either null/error state or empty
-  // ViewDrop returns null from fetchDrop (RLS rejects) → "Drop not found" UI
-  await expect(
-    page.getByText('Drop not found').or(page.getByText("This drop is gated"))
-  ).toBeVisible({ timeout: 10_000 });
+  expect(response).toBe(404);
 });
 
-// ── 7. Dashboard shows created drops ─────────────────────────────────────────
+test('dashboard lists drops created by the connected wallet', async ({ walletPage: page }) => {
+  await createPublicTextDrop(page, `Dashboard test ${Date.now()}`);
 
-test('dashboard lists drops created by the test wallet', async ({ walletPage: page }) => {
-  // Create a drop first to ensure at least one exists
-  await page.goto('/create');
-  await waitForWalletConnected(page);
-
-  await page.fill('textarea[id="drop-content"]', `Dashboard test ${Date.now()}`);
-  await page.getByRole('button', { name: 'Drop & Prove' }).click();
-  await expect(page.getByText('Drop created')).toBeVisible({ timeout: 15_000 });
-
-  // Go to dashboard
   await page.goto('/dashboard');
   await waitForWalletConnected(page);
+  await expect(page.getByRole('heading', { name: 'Mis shares' })).toBeVisible();
+  await expect(page.getByText('Link público').first()).toBeVisible({ timeout: 8_000 });
+});
 
-  // At minimum one drop card should be visible
-  await expect(page.locator('[data-testid="drop-card"]').or(
-    page.getByText('E2E')
-  ).first()).toBeVisible({ timeout: 8_000 });
+test('failed file upload rolls back the created drop', async ({ walletPage: page }) => {
+  await page.route('**/storage.test/**', async (route) => {
+    await route.fulfill({ status: 500, body: 'storage unavailable' });
+  });
+
+  await page.goto('/create');
+  await waitForWalletConnected(page);
+  await page.getByRole('button', { name: 'Archivo' }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'rollback-test.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('upload failure rollback test'),
+  });
+  await page.getByRole('button', { name: 'Link público' }).click();
+
+  const rollbackRequest = page.waitForRequest((request) =>
+    request.method() === 'DELETE' && /\/api\/drops\/[0-9a-f-]{36}/i.test(request.url())
+  );
+  await page.getByRole('button', { name: 'Crear share' }).click();
+
+  await expect(page.getByText(/No se pudo subir el archivo y el share se revirtió/)).toBeVisible({ timeout: 15_000 });
+  await rollbackRequest;
+  await expect(page.getByRole('heading', { name: 'Listo.' })).toHaveCount(0);
 });

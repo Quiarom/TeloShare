@@ -1,0 +1,16 @@
+services:
+  teloshare:
+    build:
+      context: .
+      args:
+        VITE_SOLANA_RPC_URL: ${VITE_SOLANA_RPC_URL:-}
+        VITE_PROOFDROP_PROGRAM_ID: ${VITE_PROOFDROP_PROGRAM_ID:-}
+    ports:
+      - "127.0.0.1:4173:4173"
+    env_file:
+      - .env
+    environment:
+      PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-http://127.0.0.1:54321}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

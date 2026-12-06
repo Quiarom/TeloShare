@@ -25,7 +25,8 @@ import { fetchMyDrops } from '@/lib/drops';
 import type { Drop } from '@/lib/supabaseClient';
 
 const Dashboard = () => {
-  const { connected, publicKey } = useWallet();
+  const wallet = useWallet();
+  const { connected, publicKey } = wallet;
   const { setVisible } = useWalletModal();
   const [drops, setDrops] = useState<Drop[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +47,7 @@ const Dashboard = () => {
       setLoading(true);
       setError(null);
       try {
-        const result = await fetchMyDrops(publicKey.toBase58());
+        const result = await fetchMyDrops(wallet);
         if (!cancelled) setDrops(result);
       } catch (err) {
         if (!cancelled)
@@ -62,7 +63,7 @@ const Dashboard = () => {
     return () => {
       cancelled = true;
     };
-  }, [connected, publicKey]);
+  }, [connected, publicKey, wallet]);
 
   const handleCopy = useCallback((text: string, key: string) => {
     navigator.clipboard.writeText(text);

@@ -21,8 +21,8 @@ import {
 } from 'lucide-react';
 import Layout from '@/components/Layout';
 import { computeSHA256, formatFileSize } from '@/lib/hash';
-import { createDrop, computeExpiresAt, uploadDropFile, updateDropStoragePath, updateDropSolanaTx } from '@/lib/drops';
-import { recordProof } from '@/lib/anchor';
+import { createDrop, computeExpiresAt, deleteDrop, uploadDropFile, updateDropSolanaTx } from '@/lib/drops';
+import { isProofConfigured, recordProof } from '@/lib/anchor';
 import type { Drop } from '@/lib/supabaseClient';
 
 type DropMode = 'text' | 'file';
@@ -33,6 +33,7 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 const BLOCKED_EXTENSIONS = [
   'exe', 'bat', 'cmd', 'sh', 'php', 'jar', 'msi', 'dll', 'scr', 'com', 'ps1',
+  'svg', 'html', 'htm', 'js', 'mjs',
 ];
 
 function isValidSolanaPubkey(value: string): boolean {
@@ -45,7 +46,8 @@ function isValidSolanaPubkey(value: string): boolean {
 }
 
 const CreateDrop = () => {
-  const { connected, publicKey } = useWallet();
+  const wallet = useWallet();
+  const { connected, publicKey } = wallet;
   const { connection } = useConnection();
   const anchorWallet = useAnchorWallet();
   const { setVisible } = useWalletModal();
@@ -134,12 +136,11 @@ const CreateDrop = () => {
     try {
       const content = mode === 'text' ? textContent : file!;
       const hash = await computeSHA256(content);
-      const senderWallet = publicKey.toBase58();
 
       let contentType: Drop['content_type'] = 'text';
       if (mode === 'file' && file) {
         const ext = file.name.split('.').pop()?.toLowerCase() || '';
-        const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'];
+        const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
         contentType = imageExts.includes(ext) ? 'image' : 'file';
       }
 
@@ -147,11 +148,10 @@ const CreateDrop = () => {
         ? textContent.slice(0, 60).trim() + (textContent.length > 60 ? '...' : '')
         : file?.name || 'Sin título');
 
-      const drop = await createDrop({
+      const { drop, upload } = await createDrop({
         title: dropTitle,
         content_type: contentType,
         access_mode: accessMode,
-        sender_wallet: senderWallet,
         recipient_wallet: accessMode === 'wallet' ? recipientValue.trim() : undefined,
         recipient_email: accessMode === 'email' ? recipientValue.trim() : undefined,
         content_hash: hash,
@@ -159,28 +159,31 @@ const CreateDrop = () => {
         file_name: mode === 'file' && file ? file.name : undefined,
         file_size: mode === 'file' && file ? file.size : undefined,
         expires_at: computeExpiresAt(expiration),
-      });
+      }, wallet);
 
-      if (mode === 'file' && file) {
+      if (mode === 'file' && file && upload) {
         try {
-          const storagePath = await uploadDropFile(file, senderWallet, drop.id);
-          await updateDropStoragePath(drop.id, storagePath, senderWallet);
-          drop.storage_path = storagePath;
+          await uploadDropFile(file, upload);
         } catch (uploadErr) {
           console.error('File upload failed:', uploadErr);
-          setError(
-            `Share creado, pero falló la subida del archivo: ${
-              uploadErr instanceof Error ? uploadErr.message : 'Error desconocido'
-            }.`
-          );
-          setCreatedDrop(drop);
+          try {
+            await deleteDrop(drop.id, wallet);
+            setError(
+              `No se pudo subir el archivo y el share se revirtió: ${
+                uploadErr instanceof Error ? uploadErr.message : 'Error desconocido'
+              }.`
+            );
+          } catch (deleteErr) {
+            console.error('Drop rollback failed:', deleteErr);
+            setError('Falló la subida del archivo y no se pudo revertir el share automáticamente.');
+          }
           return;
         }
       }
 
       setCreatedDrop(drop);
 
-      if (anchorWallet) {
+      if (anchorWallet && isProofConfigured()) {
         try {
           const txSig = await recordProof({
             dropId: drop.id,
@@ -190,7 +193,7 @@ const CreateDrop = () => {
             connection,
             wallet: anchorWallet,
           });
-          await updateDropSolanaTx(drop.id, txSig, senderWallet);
+          await updateDropSolanaTx(drop.id, txSig, wallet);
           drop.solana_tx = txSig;
           setProofTx(txSig);
         } catch (proofErr) {
@@ -207,7 +210,7 @@ const CreateDrop = () => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [connected, publicKey, anchorWallet, connection, hasContent, mode, textContent, file, title, accessMode, recipientValue, expiration]);
+  }, [connected, publicKey, wallet, anchorWallet, connection, hasContent, mode, textContent, file, title, accessMode, recipientValue, expiration]);
 
   const handleCopy = useCallback((text: string) => {
     navigator.clipboard.writeText(text);
@@ -515,7 +518,6 @@ const CreateDrop = () => {
               {([
                 { id: 'wallet' as AccessMode, label: 'Solo con wallet', Icon: Lock },
                 { id: 'public' as AccessMode, label: 'Link público', Icon: ExternalLink },
-                { id: 'email' as AccessMode, label: 'Solo con email', Icon: Mail },
               ]).map(({ id, label, Icon }) => (
                 <button
                   key={id}
@@ -546,22 +548,6 @@ const CreateDrop = () => {
               </div>
             )}
 
-            {accessMode === 'email' && (
-              <div className="mt-3">
-                <label htmlFor="recipient-email" className="mb-2 block text-sm text-muted-foreground">
-                  Correo electrónico del destinatario
-                </label>
-                <input
-                  id="recipient-email"
-                  value={recipientValue}
-                  onChange={(e) => setRecipientValue(e.target.value)}
-                  placeholder="destinatario@ejemplo.com"
-                  type="email"
-                  className="w-full rounded-lg border border-border bg-card/60 px-4 py-3 text-base text-foreground placeholder:text-muted-foreground/40 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  aria-label="Correo electrónico del destinatario"
-                />
-              </div>
-            )}
           </div>
 
           {/* Expiración */}

@@ -36,3 +36,7 @@ playwright-report/
 playwright/.cache/
 .e2e-wallet.json
 .vercel
+.firecrawl/
+
+# TypeScript build cache
+*.tsbuildinfo

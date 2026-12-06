@@ -5,8 +5,6 @@ import {
   Shield,
   Copy,
   Check,
-  Hash,
-  FileText,
   File,
   Image,
   Download,
@@ -22,13 +20,14 @@ import Layout from '@/components/Layout';
 import LoadingState from '@/components/LoadingState';
 import ErrorMessage from '@/components/ErrorMessage';
 import { truncateHash, computeSHA256, formatFileSize } from '@/lib/hash';
-import { fetchDrop, getDropFileUrl, downloadDropFile, markDropOpened } from '@/lib/drops';
+import { fetchDrop, downloadDropFile, markDropOpened } from '@/lib/drops';
 import { markOpenedOnChain } from '@/lib/anchor';
 import type { Drop } from '@/lib/supabaseClient';
 
 const ViewDrop = () => {
   const { dropId } = useParams<{ dropId: string }>();
-  const { publicKey } = useWallet();
+  const wallet = useWallet();
+  const { publicKey } = wallet;
   const { connection } = useConnection();
   const anchorWallet = useAnchorWallet();
   const openedCalledRef = useRef(false);
@@ -40,7 +39,6 @@ const ViewDrop = () => {
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState<boolean | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
-  const [fileLoading, setFileLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
@@ -50,9 +48,11 @@ const ViewDrop = () => {
       setLoading(true);
       setError(null);
       try {
-        const walletAddr = publicKey?.toBase58();
-        const result = await fetchDrop(dropId, walletAddr);
-        if (!cancelled) setDrop(result);
+        const result = await fetchDrop(dropId, publicKey ? wallet : undefined);
+        if (!cancelled) {
+          setDrop(result.drop);
+          setFileUrl(result.fileUrl ?? null);
+        }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'No se pudo cargar el share.');
       } finally {
@@ -61,25 +61,7 @@ const ViewDrop = () => {
     };
     load();
     return () => { cancelled = true; };
-  }, [dropId, publicKey]);
-
-  useEffect(() => {
-    if (!drop || !drop.storage_path || drop.content_type === 'text') return;
-    let cancelled = false;
-    const loadUrl = async () => {
-      setFileLoading(true);
-      try {
-        const url = await getDropFileUrl(drop.storage_path!);
-        if (!cancelled) setFileUrl(url);
-      } catch {
-        if (!cancelled) setFileUrl(null);
-      } finally {
-        if (!cancelled) setFileLoading(false);
-      }
-    };
-    loadUrl();
-    return () => { cancelled = true; };
-  }, [drop]);
+  }, [dropId, publicKey, wallet]);
 
   useEffect(() => {
     if (!drop || !publicKey || openedCalledRef.current) return;
@@ -87,26 +69,25 @@ const ViewDrop = () => {
     if (drop.recipient_wallet !== publicKey.toBase58()) return;
     if (drop.status === 'opened') return;
     openedCalledRef.current = true;
-    const walletAddr = publicKey.toBase58();
-    markDropOpened(drop.id, walletAddr).catch((err) => console.warn('markDropOpened failed:', err));
+    markDropOpened(drop.id, wallet).catch((err) => console.warn('markDropOpened failed:', err));
     if (anchorWallet) {
       markOpenedOnChain({ dropId: drop.id, connection, wallet: anchorWallet }).catch((err) =>
         console.warn('markOpenedOnChain failed:', err)
       );
     }
-  }, [drop, publicKey, anchorWallet, connection]);
+  }, [drop, publicKey, wallet, anchorWallet, connection]);
 
   const handleDownload = useCallback(async () => {
-    if (!drop?.storage_path) return;
+    if (!drop?.storage_path || !fileUrl) return;
     setDownloading(true);
     try {
-      await downloadDropFile(drop.storage_path, drop.file_name || 'descarga');
+      await downloadDropFile(fileUrl, drop.file_name || 'descarga');
     } catch (err) {
       console.error('Download failed:', err);
     } finally {
       setDownloading(false);
     }
-  }, [drop]);
+  }, [drop, fileUrl]);
 
   const handleCopy = useCallback((text: string, key: string) => {
     navigator.clipboard.writeText(text);
@@ -299,11 +280,6 @@ const ViewDrop = () => {
             </div>
           ) : (
             <div className="p-6 sm:p-8">
-              {drop.content_type === 'image' && fileLoading && (
-                <div className="mb-4 flex items-center justify-center rounded-lg border border-border/50 bg-secondary/20 py-20">
-                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                </div>
-              )}
               {drop.content_type === 'image' && fileUrl && (
                 <div className="mb-4 overflow-hidden rounded-lg border border-border/50">
                   <img

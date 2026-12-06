@@ -14,7 +14,6 @@ import {
   Zap,
   Rocket,
   Clock,
-  Shield,
 } from 'lucide-react';
 import Layout from '@/components/Layout';
 import { PrimaryLink } from '@/components/landing/LandingPrimitives';

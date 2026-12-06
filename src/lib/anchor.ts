@@ -22,12 +22,14 @@ import { PublicKey, SystemProgram } from '@solana/web3.js';
 // Read program ID from env — set VITE_PROOFDROP_PROGRAM_ID after `anchor deploy`.
 // Falls back to placeholder; proof calls will fail gracefully (caught by callers).
 const PLACEHOLDER_PROGRAM_ID = 'Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS';
-const PROGRAM_ID = new PublicKey(
-  import.meta.env.VITE_PROOFDROP_PROGRAM_ID || PLACEHOLDER_PROGRAM_ID
-);
+const configuredProgramId = import.meta.env.VITE_PROOFDROP_PROGRAM_ID;
+const PROGRAM_ID = new PublicKey(configuredProgramId || PLACEHOLDER_PROGRAM_ID);
+
+export function isProofConfigured(): boolean {
+  return Boolean(configuredProgramId);
+}
 
 // Placeholder IDL — replace with the real generated IDL after `anchor build`
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 import rawIdl from '../idl/proof_drop.json';
 
 /** Maps the string access mode to the on-chain u8 value. */
@@ -81,7 +83,10 @@ export async function markOpenedOnChain(params: MarkOpenedParams): Promise<strin
     preflightCommitment: 'confirmed',
   });
 
-  const program = new Program(rawIdl as Idl, PROGRAM_ID, provider);
+  const program = new Program(
+    { ...rawIdl, address: PROGRAM_ID.toBase58() } as unknown as Idl,
+    provider
+  );
 
   const [dropAccountPda] = PublicKey.findProgramAddressSync(
     [Buffer.from('drop'), Buffer.from(dropId)],
@@ -129,7 +134,10 @@ export async function recordProof(params: RecordProofParams): Promise<string> {
   });
 
   // Cast to Idl — the placeholder JSON matches the Anchor IDL shape
-  const program = new Program(rawIdl as Idl, PROGRAM_ID, provider);
+  const program = new Program(
+    { ...rawIdl, address: PROGRAM_ID.toBase58() } as unknown as Idl,
+    provider
+  );
 
   const dropIdBytes = dropIdToBytes(dropId);
   const contentHashBytes = hexToBytes(contentHash);

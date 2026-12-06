@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, memo } from 'react';
-import { Upload, Lock, Key, FileText, Check, Copy, Link2, Mail, ExternalLink, Shield, Code } from 'lucide-react';
+import { Upload, Lock, Key, FileText, Check, Copy, Link2, Shield, Code } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const AUTO_ADVANCE_MS = 5800;
@@ -9,7 +9,7 @@ const DEMO_SNIPPET = `const entrega = {
   equipo: "Vibe Bootcamp"
 };`;
 
-type AccessMode = 'public' | 'wallet' | 'email';
+type AccessMode = 'public' | 'wallet';
 
 const CreateShareDemo = memo(function CreateShareDemo() {
   const [chars, setChars] = useState(0);
@@ -88,7 +88,6 @@ const CreateShareDemo = memo(function CreateShareDemo() {
 const ACCESS_MODES: { id: AccessMode; label: string; Icon: typeof Link2 }[] = [
   { id: 'public', label: 'Público', Icon: Link2 },
   { id: 'wallet', label: 'Wallet', Icon: Lock },
-  { id: 'email', label: 'Email', Icon: Mail },
 ];
 
 const AccessDemo = memo(function AccessDemo() {
@@ -97,13 +96,12 @@ const AccessDemo = memo(function AccessDemo() {
   useEffect(() => {
     setActive('public');
     const wTimer = setTimeout(() => setActive('wallet'), 1500);
-    const eTimer = setTimeout(() => setActive('email'), 3200);
-    return () => { clearTimeout(wTimer); clearTimeout(eTimer); };
+    return () => clearTimeout(wTimer);
   }, []);
 
   return (
     <div className="flex flex-col gap-4 p-6">
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {ACCESS_MODES.map(({ id, label, Icon }) => {
           const selected = active === id;
           return (
@@ -135,13 +133,6 @@ const AccessDemo = memo(function AccessDemo() {
             <p className="text-xs font-semibold text-primary">Wallet permitida</p>
             <p className="mt-2 font-mono text-sm text-foreground/90">7xKX…m9Dp</p>
             <p className="mt-2 text-xs text-muted-foreground">Si no coincide, no entra.</p>
-          </motion.div>
-        )}
-        {active === 'email' && (
-          <motion.div key="email" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="rounded-xl border border-accent/40 bg-accent/5 px-4 py-3.5">
-            <p className="text-xs font-semibold text-accent">Email permitido</p>
-            <p className="mt-2 font-mono text-sm text-foreground/90">equipo@demo.dev</p>
-            <p className="mt-2 text-xs text-muted-foreground">Útil cuando el flujo lo necesita.</p>
           </motion.div>
         )}
       </AnimatePresence>

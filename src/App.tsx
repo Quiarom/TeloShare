@@ -1,10 +1,9 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react';
-import { WalletAdapterNetwork } from '@solana/wallet-adapter-base';
+import { WalletAdapterNetwork, type WalletAdapter } from '@solana/wallet-adapter-base';
 import { PhantomWalletAdapter } from '@solana/wallet-adapter-wallets';
-import { E2EWalletAdapter } from './lib/e2eWalletAdapter';
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import { clusterApiUrl } from '@solana/web3.js';
 import NotFound from './pages/NotFound';
@@ -18,17 +17,36 @@ import Docs from './pages/Docs';
 
 import '@solana/wallet-adapter-react-ui/styles.css';
 
+function isE2ERuntime(): boolean {
+  if (import.meta.env.VITE_E2E === 'true') return true;
+  return Boolean(
+    typeof window !== 'undefined' &&
+      (window as unknown as Record<string, unknown>).__E2E_WALLET_SECRET__
+  );
+}
+
 const App = () => {
     const network = WalletAdapterNetwork.Devnet;
     const endpoint = useMemo(() => clusterApiUrl(network), [network]);
+    const e2eRuntime = useMemo(() => isE2ERuntime(), []);
+    const [e2eAdapter, setE2EAdapter] = useState<WalletAdapter | null>(null);
 
-    const wallets = useMemo(() => [
-        new PhantomWalletAdapter(),
-        // E2EWalletAdapter is always registered but reports NotDetected (hidden
-        // from the wallet modal) unless VITE_E2E_WALLET_SECRET is set, which
-        // only happens when Playwright injects the test keypair.
-        new E2EWalletAdapter(),
-    ], []);
+    useEffect(() => {
+        if (!e2eRuntime) return;
+        let cancelled = false;
+        import('./lib/e2eWalletAdapter').then(({ E2EWalletAdapter }) => {
+            if (!cancelled) setE2EAdapter(new E2EWalletAdapter() as unknown as WalletAdapter);
+        });
+        return () => { cancelled = true; };
+    }, [e2eRuntime]);
+
+    const wallets = useMemo(() => {
+        const adapters: WalletAdapter[] = [new PhantomWalletAdapter()];
+        if (e2eAdapter) adapters.push(e2eAdapter);
+        return adapters;
+    }, [e2eAdapter]);
+
+    if (e2eRuntime && !e2eAdapter) return null;
 
     return (
         <ConnectionProvider endpoint={endpoint}>
