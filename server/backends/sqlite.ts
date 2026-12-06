@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Drop } from '../../shared/dropTypes';
 import type { DropStore, WalletChallenge } from './types';
@@ -29,7 +29,7 @@ export class SqliteDropStore implements DropStore {
     if (path !== ':memory:') {
       const resolvedPath = resolve(path);
       const servedRoot = resolve(process.cwd());
-      if (isAbsolute(path) && resolvedPath.startsWith(`${servedRoot}/`)) {
+      if (resolvedPath.startsWith(`${servedRoot}/`)) {
         throw new Error('SQLITE_DATABASE_PATH must not be inside the application web root');
       }
     }
