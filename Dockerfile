@@ -26,4 +26,4 @@ COPY --from=build /app/vite.config.ts ./vite.config.ts
 COPY --from=build /app/server ./server
 COPY --from=build /app/shared ./shared
 EXPOSE 4173
-CMD ["pnpm", "preview", "--host", "0.0.0.0", "--port", "4173"]
+CMD ["node", "node_modules/vite/bin/vite.js", "preview", "--host", "0.0.0.0", "--port", "4173"]
