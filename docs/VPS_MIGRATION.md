@@ -94,4 +94,4 @@ The app should fail closed at startup if required secrets for the selected adapt
 
 ## Current state
 
-The current implementation is Supabase-backed. The intended path is to abstract it rather than delete it, then add a simpler SQLite/filesystem self-host mode. Do not buy infrastructure until the adapter boundary is in place and the SDK/API contract passes against the simple stack.
+The current implementation is Supabase-backed, but the server now routes persistence through `DropStore`/`ObjectStore` interfaces with Supabase as the first adapter. The next implementation step is a simple SQLite/filesystem mode; the VPS should only be finalized after the SDK/API contract passes against that simple stack.

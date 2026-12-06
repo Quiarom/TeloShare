@@ -1,7 +1,6 @@
 import type { Drop } from '../shared/dropTypes';
-import { getSupabaseAdmin } from './db';
+import { getDropStore } from './backends';
 
-export const STORAGE_BUCKET = 'drops';
 export const MAX_FILE_SIZE = 50 * 1024 * 1024;
 export const MAX_TEXT_LENGTH = 100_000;
 
@@ -26,13 +25,7 @@ export function canOpenDrop(drop: Drop, walletAddress?: string | null): boolean 
 }
 
 export async function fetchDropById(dropId: string): Promise<Drop | null> {
-  const { data, error } = await getSupabaseAdmin()
-    .from('drops')
-    .select('*')
-    .eq('id', dropId)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return (data as Drop | null) ?? null;
+  return getDropStore().getDrop(dropId);
 }
 
 export function sanitizeFileName(fileName: string): string {
