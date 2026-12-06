@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Drop } from '../../shared/dropTypes';
 import type { DropStore, WalletChallenge } from './types';
@@ -12,7 +13,7 @@ const DROP_COLUMNS = [
 ] as const;
 
 function databasePath(): string {
-  return process.env.SQLITE_DATABASE_PATH ?? 'data/teloshare.db';
+  return process.env.SQLITE_DATABASE_PATH ?? join(homedir(), '.teloshare', 'teloshare.db');
 }
 
 function rowToDrop(row: unknown): Drop {
