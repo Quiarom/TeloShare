@@ -20,6 +20,15 @@ if ! tar -tzf "$archive" >/dev/null 2>&1; then
   exit 1
 fi
 
+if ! docker compose run --rm --no-deps -T teloshare sh -c '
+if grep -Eq " /data/[^ ]+ " /proc/mounts; then
+  echo "restore-selfhost.sh does not support nested mounts inside /data" >&2
+  exit 2
+fi
+'; then
+  exit 1
+fi
+
 echo "Stopping teloshare before restoring..."
 docker compose stop teloshare >/dev/null
 

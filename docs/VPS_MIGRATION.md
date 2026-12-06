@@ -65,7 +65,7 @@ The public compose stack stays small:
 - `app`
 - `caddy` through the optional `public` profile
 - one named volume for SQLite metadata and filesystem objects
-- Caddy volumes for certificate state; a custom `FILE_STORAGE_ROOT` must stay under `/data` to be covered by the simple backup scripts, or have its own backup mechanism
+- Caddy volumes for certificate state; a custom `FILE_STORAGE_ROOT` must stay as a normal directory under `/data` to be covered by the simple backup scripts, or have its own backup/restore mechanism
 
 Postgres/MinIO are not mandatory services. They can be documented as scale-out options, not defaults.
 

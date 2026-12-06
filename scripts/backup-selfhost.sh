@@ -13,12 +13,7 @@ restart_service() {
   docker compose start teloshare >/dev/null 2>&1 || true
 }
 
-echo "Stopping teloshare briefly for a consistent backup..."
-docker compose stop teloshare >/dev/null
-trap restart_service EXIT
-
-echo "Exporting the quiescent data volume to $output..."
-if ! docker compose run --rm --no-deps -T teloshare sh -c '
+preflight_script='
 set -e
 object_root=${FILE_STORAGE_ROOT:-/data/objects}
 case "$object_root" in
@@ -28,10 +23,34 @@ case "$object_root" in
     exit 2
     ;;
 esac
-cd /data
-tar -czf - .
-' > "$output"; then
-  echo "Backup failed; service will be restarted and the partial archive removed" >&2
+if grep -Eq " /data/[^ ]+ " /proc/mounts; then
+  echo "backup-selfhost.sh does not support nested mounts inside /data" >&2
+  exit 2
+fi
+'
+
+if ! docker compose run --rm --no-deps -T teloshare sh -c "$preflight_script"; then
+  exit 1
+fi
+
+echo "Stopping teloshare briefly for a consistent backup..."
+docker compose stop teloshare >/dev/null
+trap restart_service EXIT
+
+echo "Exporting the quiescent data volume to $output..."
+backup_failed=0
+if ! docker compose run --rm --no-deps -T teloshare sh -c 'cd /data && tar -czf - .' > "$output"; then
+  echo "Backup export failed; the partial archive will be removed" >&2
+  backup_failed=1
+fi
+
+trap - EXIT
+if ! docker compose start teloshare >/dev/null; then
+  echo "Backup finished or failed, but teloshare could not be restarted" >&2
+  exit 1
+fi
+
+if [ "$backup_failed" -ne 0 ]; then
   rm -f "$output"
   exit 1
 fi
