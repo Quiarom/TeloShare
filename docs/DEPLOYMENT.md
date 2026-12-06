@@ -112,9 +112,27 @@ Caddy stores certificate state in the `caddy-data` and `caddy-config` volumes. A
 
 For a fully local Supabase dependency, run the Supabase local stack separately and use `SUPABASE_URL=http://host.docker.internal:54321` in the `.env` consumed by Docker Compose. The compose file maps `host.docker.internal` on Linux and defaults `PUBLIC_SUPABASE_URL` to `http://127.0.0.1:54321` so signed upload/download URLs returned to browsers remain reachable outside the container. Hosted Supabase URLs work without that special case.
 
+
+## Self-hosted backup and restore
+
+For the simple SQLite + filesystem mode, use the repository scripts on the VPS:
+
+```bash
+# Create a timestamped archive; default output directory is ./backups
+./scripts/backup-selfhost.sh backups
+
+# Restore is destructive and briefly stops the app
+./scripts/restore-selfhost.sh backups/teloshare-selfhost-<timestamp>.tar.gz --yes
+```
+
+The backup script briefly stops the app and archives the quiescent `/data` volume instead of copying files while the service is writing. Archives are created with owner-only permissions because they can contain private share metadata and files. Store backups off the VPS as well; a cron entry alone does not protect against host loss. Test restores before relying on them.
+
+These scripts are only for the simple self-hosted adapter pair with `FILE_STORAGE_ROOT` as a normal directory inside `/data`. With Supabase or managed Postgres/S3 adapters, or an object root mounted outside `/data` or as a nested mount inside it, use that provider/mount's backup/export mechanisms instead.
+
 ## Operational notes
 
 - Apply migrations before starting the app.
 - Rotate `WALLET_SESSION_SECRET` to invalidate all existing wallet sessions.
-- Back up the `teloshare-data` volume (SQLite metadata and filesystem objects), or both Postgres and Supabase Storage objects when using the Supabase adapters. Prefer SQLite online backups or a short maintenance stop over copying a live database file.
+- Compose caps json-file logs at 10 MB per file with 3 rotated files per service.
+- Back up the `teloshare-data` volume with `scripts/backup-selfhost.sh` in SQLite/filesystem mode, or use provider backups for Postgres/Supabase/S3 adapters.
 - Current known production gaps are documented in `SECURITY.md`: no E2E encryption, no session revocation before expiry, no malware scanning, and no distributed rate limiting across all endpoints.

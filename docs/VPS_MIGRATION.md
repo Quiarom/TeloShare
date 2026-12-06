@@ -65,7 +65,7 @@ The public compose stack stays small:
 - `app`
 - `caddy` through the optional `public` profile
 - one named volume for SQLite metadata and filesystem objects
-- Caddy volumes for certificate state; a custom `FILE_STORAGE_ROOT` must also be backed by a persistent mount/volume
+- Caddy volumes for certificate state; a custom `FILE_STORAGE_ROOT` must stay as a normal directory under `/data` to be covered by the simple backup scripts, or have its own backup/restore mechanism
 
 Postgres/MinIO are not mandatory services. They can be documented as scale-out options, not defaults.
 
@@ -96,4 +96,4 @@ The app should fail closed at startup if required secrets for the selected adapt
 
 The server routes persistence through `DropStore`/`ObjectStore` interfaces. Supabase remains an optional adapter, while SQLite metadata and filesystem object storage are implemented and smoke-tested end-to-end locally and in Docker Compose. Caddy HTTPS is available through the `public` Compose profile.
 
-Remaining VPS hardening before a production public launch: backup/restore runbooks, uptime/log monitoring, host firewall setup, resource limits, and a real-domain smoke test.
+Backup/restore scripts and log rotation are implemented for the simple self-hosted mode. Remaining VPS hardening before a production public launch: uptime/log monitoring, host firewall setup, resource limits, and a real-domain smoke test.
