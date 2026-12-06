@@ -1,10 +1,10 @@
-import { getSupabaseAdmin, logSecurityEvent, toPublicSupabaseUrl } from '../db';
+import { getDropStore, getObjectStore } from '../backends';
+import { logSecurityEvent } from '../db';
 import { apiError, json, methodNotAllowed, readJson, withErrorHandling } from '../http';
 import { authenticatedWallet, isValidSolanaAddress, requireWallet } from '../security';
 import {
   MAX_FILE_SIZE,
   MAX_TEXT_LENGTH,
-  STORAGE_BUCKET,
   canOpenDrop,
   canReadDrop,
   extractDropId,
@@ -14,7 +14,7 @@ import {
   validateHexHash,
   validateSolanaTx,
 } from '../dropService';
-import type { CreateDropRequest, Drop } from '../../shared/dropTypes';
+import type { CreateDropRequest } from '../../shared/dropTypes';
 
 function stringValue(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
@@ -86,62 +86,45 @@ export async function handleCreateDrop(request: Request): Promise<Response> {
     const validationError = validateCreateRequest(input);
     if (validationError) return apiError(validationError, 400);
 
-    const supabase = getSupabaseAdmin();
-    const { data: inserted, error: insertError } = await supabase
-      .from('drops')
-      .insert({
-        title: input.title.trim(),
-        description: input.description ?? null,
-        content_type: input.content_type,
-        access_mode: input.access_mode,
-        sender_wallet: senderWallet,
-        recipient_wallet: input.access_mode === 'wallet' ? input.recipient_wallet : null,
-        recipient_email: null,
-        content_hash: input.content_hash,
-        text_content: input.content_type === 'text' ? input.text_content : null,
-        storage_path: null,
-        file_name: input.content_type === 'text' ? null : sanitizeFileName(input.file_name ?? 'file'),
-        file_size: input.content_type === 'text' ? null : input.file_size,
-        status: 'active',
-        expires_at: input.expires_at ?? null,
-      })
-      .select('*')
-      .single();
-
-    if (insertError) throw new Error(insertError.message);
-    let drop = inserted as Drop;
+    const store = getDropStore();
+    const objectStore = getObjectStore();
+    let drop = await store.createDrop({
+      title: input.title.trim(),
+      description: input.description ?? null,
+      content_type: input.content_type,
+      access_mode: input.access_mode,
+      sender_wallet: senderWallet,
+      recipient_wallet: input.access_mode === 'wallet' ? input.recipient_wallet ?? null : null,
+      recipient_email: null,
+      content_hash: input.content_hash,
+      text_content: input.content_type === 'text' ? input.text_content ?? null : null,
+      storage_path: null,
+      file_name: input.content_type === 'text' ? null : sanitizeFileName(input.file_name ?? 'file'),
+      file_size: input.content_type === 'text' ? null : input.file_size ?? null,
+      status: 'active',
+      expires_at: input.expires_at ?? null,
+    });
 
     let upload;
     if (input.content_type !== 'text') {
       const safeName = sanitizeFileName(input.file_name ?? 'file');
       const storagePath = `${senderWallet}/${drop.id}/${safeName}`;
-      const { data: signedUpload, error: uploadError } = await supabase.storage
-        .from(STORAGE_BUCKET)
-        .createSignedUploadUrl(storagePath);
-
-      if (uploadError || !signedUpload?.token || !signedUpload.signedUrl) {
-        await supabase.from('drops').delete().eq('id', drop.id);
-        throw new Error(uploadError?.message ?? 'Failed to create signed upload URL');
+      let signedUpload;
+      try {
+        signedUpload = await objectStore.createUploadTarget(storagePath);
+      } catch (error) {
+        await store.deleteDrop(drop.id);
+        throw error;
       }
 
-      const { data: updated, error: updateError } = await supabase
-        .from('drops')
-        .update({ storage_path: storagePath })
-        .eq('id', drop.id)
-        .select('*')
-        .single();
-
-      if (updateError) {
-        await supabase.from('drops').delete().eq('id', drop.id);
-        throw new Error(updateError.message);
+      try {
+        drop = await store.updateDrop(drop.id, { storage_path: storagePath });
+      } catch (error) {
+        await store.deleteDrop(drop.id);
+        throw error;
       }
 
-      drop = updated as Drop;
-      upload = {
-        path: storagePath,
-        token: signedUpload.token,
-        signedUrl: toPublicSupabaseUrl(signedUpload.signedUrl),
-      };
+      upload = signedUpload;
     }
 
     await logSecurityEvent({
@@ -174,10 +157,7 @@ export async function handleGetDrop(request: Request): Promise<Response> {
 
     let fileUrl: string | undefined;
     if (drop.storage_path && drop.content_type !== 'text' && !isDropExpired(drop)) {
-      const { data, error } = await getSupabaseAdmin().storage
-        .from(STORAGE_BUCKET)
-        .createSignedUrl(drop.storage_path, 15 * 60);
-      if (!error && data?.signedUrl) fileUrl = toPublicSupabaseUrl(data.signedUrl);
+      fileUrl = await getObjectStore().createDownloadUrl(drop.storage_path, 15 * 60) ?? undefined;
     }
 
     await logSecurityEvent({ eventType: 'share_read', walletAddress, dropId });
@@ -196,14 +176,11 @@ export async function handleDeleteDrop(request: Request): Promise<Response> {
     if (!drop) return apiError('Drop not found', 404);
     if (drop.sender_wallet !== auth.wallet) return apiError('Drop not found', 404);
 
-    const supabase = getSupabaseAdmin();
     if (drop.storage_path) {
-      const { error: storageError } = await supabase.storage.from(STORAGE_BUCKET).remove([drop.storage_path]);
-      if (storageError) throw new Error(storageError.message);
+      await getObjectStore().deleteObject(drop.storage_path);
     }
 
-    const { error } = await supabase.from('drops').delete().eq('id', drop.id);
-    if (error) throw new Error(error.message);
+    await getDropStore().deleteDrop(drop.id);
     await logSecurityEvent({ eventType: 'share_deleted', walletAddress: auth.wallet, dropId });
     return json({ deleted: true });
   });
@@ -220,14 +197,8 @@ async function listDrops(request: Request, column: 'sender_wallet' | 'recipient_
     const auth = requireWallet(request);
     if ('response' in auth) return auth.response;
 
-    const { data, error } = await getSupabaseAdmin()
-      .from('drops')
-      .select('*')
-      .eq(column, auth.wallet)
-      .order('created_at', { ascending: false });
-
-    if (error) throw new Error(error.message);
-    return json({ drops: (data as Drop[]) ?? [] });
+    const drops = await getDropStore().listDrops(column, auth.wallet);
+    return json({ drops });
   });
 }
 
@@ -251,15 +222,9 @@ export async function handleOpenDrop(request: Request): Promise<Response> {
     if (!canOpenDrop(drop, auth.wallet)) return apiError('Only the recipient can mark this drop as opened', 403);
 
     if (drop.status !== 'opened') {
-      const { data, error } = await getSupabaseAdmin()
-        .from('drops')
-        .update({ status: 'opened', opened_at: new Date().toISOString() })
-        .eq('id', drop.id)
-        .select('*')
-        .single();
-      if (error) throw new Error(error.message);
+      const updated = await getDropStore().updateDrop(drop.id, { status: 'opened', opened_at: new Date().toISOString() });
       await logSecurityEvent({ eventType: 'share_opened', walletAddress: auth.wallet, dropId });
-      return json({ drop: data as Drop });
+      return json({ drop: updated });
     }
 
     return json({ drop });
@@ -281,15 +246,8 @@ export async function handleUpdateSolanaTx(request: Request): Promise<Response> 
     if (!drop) return apiError('Drop not found', 404);
     if (drop.sender_wallet !== auth.wallet) return apiError('Only the sender can update proof metadata', 403);
 
-    const { data, error } = await getSupabaseAdmin()
-      .from('drops')
-      .update({ solana_tx: solanaTx })
-      .eq('id', drop.id)
-      .select('*')
-      .single();
-    if (error) throw new Error(error.message);
-
+    const updated = await getDropStore().updateDrop(drop.id, { solana_tx: solanaTx });
     await logSecurityEvent({ eventType: 'proof_updated', walletAddress: auth.wallet, dropId });
-    return json({ drop: data as Drop });
+    return json({ drop: updated });
   });
 }
