@@ -82,6 +82,15 @@ function tokenFromUrl(request: Request, action: FileAction): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+export function isValidUploadToken(token: string | null): boolean {
+  if (!token) return false;
+  try {
+    return verifyToken(token, 'upload') !== null;
+  } catch {
+    return false;
+  }
+}
+
 export async function handleFileUpload(request: Request): Promise<Response> {
   return withErrorHandling(async () => {
     const token = tokenFromUrl(request, 'upload');

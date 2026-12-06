@@ -11,7 +11,7 @@ import {
   handleOpenDrop,
   handleUpdateSolanaTx,
 } from "./server/handlers/drops";
-import { handleFileDownload, handleFileUpload } from "./server/backends/filesystem";
+import { handleFileDownload, handleFileUpload, isValidUploadToken } from "./server/backends/filesystem";
 
 type ApiHandler = (request: Request) => Promise<Response>;
 
@@ -62,6 +62,15 @@ function addApiMiddleware(server: { middlewares: { use: (handler: (req: Incoming
 
         try {
           const isFileUpload = (req.method ?? "") === "PUT" && rawUrl.startsWith("/api/files/upload/");
+          if (isFileUpload) {
+            const token = rawUrl.match(/^\/api\/files\/upload\/([^/?]+)/)?.[1];
+            if (!isValidUploadToken(token ? decodeURIComponent(token) : null)) {
+              res.statusCode = 401;
+              res.setHeader("content-type", "application/json");
+              res.end(JSON.stringify({ error: "Invalid or expired upload URL" }));
+              return;
+            }
+          }
           const body = await readRequestBody(req, isFileUpload ? 52 * 1024 * 1024 : undefined);
           const headers = new Headers();
           for (const [key, value] of Object.entries(req.headers)) {
