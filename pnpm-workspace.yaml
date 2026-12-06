@@ -2,6 +2,7 @@ packages:
   - "packages/*"
 
 allowBuilds:
+  better-sqlite3: true
   '@stellar/stellar-sdk': true
   '@swc/core': true
   bigint-buffer: true
