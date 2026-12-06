@@ -33,7 +33,8 @@
     "build:sdk": "pnpm --filter @teloshare/sdk build",
     "test:sdk": "node scripts/smoke-sdk.mjs",
     "test:sdk:unit": "pnpm --filter @teloshare/sdk test",
-    "test:sqlite": "node --import tsx --test server/backends/sqlite.test.ts"
+    "test:sqlite": "node --import tsx --test server/backends/sqlite.test.ts",
+    "test:filesystem": "node --import tsx --test server/backends/filesystem.test.ts"
   },
   "dependencies": {
     "@coral-xyz/anchor": "0.32.0",

@@ -1,3 +1,4 @@
+import { FilesystemObjectStore } from './filesystem';
 import { SqliteDropStore } from './sqlite';
 import { SupabaseDropStore, SupabaseObjectStore } from './supabase';
 import type { DropStore, ObjectStore } from './types';
@@ -18,8 +19,9 @@ export function getDropStore(): DropStore {
 export function getObjectStore(): ObjectStore {
   if (!objectStore) {
     const backend = process.env.OBJECT_STORE_BACKEND ?? 'supabase';
-    if (backend !== 'supabase') throw new Error(`Unsupported OBJECT_STORE_BACKEND: ${backend}`);
-    objectStore = new SupabaseObjectStore();
+    if (backend === 'filesystem') objectStore = new FilesystemObjectStore();
+    else if (backend === 'supabase') objectStore = new SupabaseObjectStore();
+    else throw new Error(`Unsupported OBJECT_STORE_BACKEND: ${backend}`);
   }
   return objectStore;
 }

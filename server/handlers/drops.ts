@@ -111,7 +111,7 @@ export async function handleCreateDrop(request: Request): Promise<Response> {
       const storagePath = `${senderWallet}/${drop.id}/${safeName}`;
       let signedUpload;
       try {
-        signedUpload = await objectStore.createUploadTarget(storagePath);
+        signedUpload = await objectStore.createUploadTarget(storagePath, new URL(request.url).origin);
       } catch (error) {
         await store.deleteDrop(drop.id);
         throw error;
@@ -157,7 +157,7 @@ export async function handleGetDrop(request: Request): Promise<Response> {
 
     let fileUrl: string | undefined;
     if (drop.storage_path && drop.content_type !== 'text' && !isDropExpired(drop)) {
-      fileUrl = await getObjectStore().createDownloadUrl(drop.storage_path, 15 * 60) ?? undefined;
+      fileUrl = await getObjectStore().createDownloadUrl(drop.storage_path, 15 * 60, new URL(request.url).origin) ?? undefined;
     }
 
     await logSecurityEvent({ eventType: 'share_read', walletAddress, dropId });

@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { Readable } from "node:stream";
 import { handleAuthChallenge, handleAuthVerify } from "./server/handlers/auth";
 import {
   handleCreateDrop,
@@ -11,6 +12,7 @@ import {
   handleOpenDrop,
   handleUpdateSolanaTx,
 } from "./server/handlers/drops";
+import { handleFileDownload, handleFileUpload } from "./server/backends/filesystem";
 
 type ApiHandler = (request: Request) => Promise<Response>;
 
@@ -25,6 +27,8 @@ function apiHandlerFor(pathname: string, method: string): ApiHandler | null {
   if ((method === "GET" || method === "DELETE") && /^\/api\/drops\/[^/]+$/.test(normalized)) return handleDropResource;
   if (method === "POST" && /^\/api\/drops\/[^/]+\/open$/.test(normalized)) return handleOpenDrop;
   if (method === "POST" && /^\/api\/drops\/[^/]+\/solana$/.test(normalized)) return handleUpdateSolanaTx;
+  if (method === "PUT" && /^\/api\/files\/upload\/[^/]+$/.test(normalized)) return handleFileUpload;
+  if (method === "GET" && /^\/api\/files\/download\/[^/]+$/.test(normalized)) return handleFileDownload;
   return null;
 }
 
@@ -58,18 +62,23 @@ function addApiMiddleware(server: { middlewares: { use: (handler: (req: Incoming
         }
 
         try {
-          const body = await readRequestBody(req);
+          const isFileUpload = (req.method ?? "") === "PUT" && rawUrl.startsWith("/api/files/upload/");
+          const body = isFileUpload
+            ? Readable.toWeb(req) as unknown as ReadableStream
+            : await readRequestBody(req);
           const headers = new Headers();
           for (const [key, value] of Object.entries(req.headers)) {
             if (Array.isArray(value)) headers.set(key, value.join(","));
             else if (value) headers.set(key, value);
           }
 
-          const request = new Request(new URL(rawUrl, `http://${req.headers.host ?? "localhost"}`), {
+          const requestInit: RequestInit & { duplex?: "half" } = {
             method: req.method,
             headers,
             body,
-          });
+          };
+          if (isFileUpload) requestInit.duplex = "half";
+          const request = new Request(new URL(rawUrl, `http://${req.headers.host ?? "localhost"}`), requestInit);
           const response = await handler(request);
           res.statusCode = response.status;
           response.headers.forEach((value, key) => res.setHeader(key, value));
