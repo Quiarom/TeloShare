@@ -7,10 +7,13 @@ services:
         VITE_PROOFDROP_PROGRAM_ID: ${VITE_PROOFDROP_PROGRAM_ID:-}
     ports:
       - "127.0.0.1:4173:4173"
-    env_file:
-      - .env
     environment:
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
       PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-http://127.0.0.1:54321}
+      WALLET_SESSION_SECRET: ${WALLET_SESSION_SECRET:?Set WALLET_SESSION_SECRET in .env or the environment}
+      DROP_STORE_BACKEND: ${DROP_STORE_BACKEND:-sqlite}
+      OBJECT_STORE_BACKEND: ${OBJECT_STORE_BACKEND:-filesystem}
       SQLITE_DATABASE_PATH: /data/teloshare.db
       FILE_STORAGE_ROOT: ${FILE_STORAGE_ROOT:-/data/objects}
 
