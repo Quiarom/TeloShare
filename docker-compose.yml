@@ -35,9 +35,9 @@ services:
     profiles:
       - public
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+      - "0.0.0.0:443:443/udp"
     environment:
       TELOSHARE_DOMAIN: ${TELOSHARE_DOMAIN:-localhost}
     depends_on:

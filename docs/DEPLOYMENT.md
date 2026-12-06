@@ -85,7 +85,7 @@ Open `http://localhost:4173`. With the provided `.env.example`, Compose persists
 
 The optional `public` Compose profile adds Caddy in front of the app. Caddy terminates TLS, redirects HTTP to HTTPS, forwards the correct proxy headers and keeps the app itself bound to localhost.
 
-1. Point the VPS DNS `A`/`AAAA` record at the server and open only ports 22, 80 and 443.
+1. Point the VPS DNS `A` record at the server and open only ports 22, 80 and 443. Do not publish an `AAAA` record unless you configure native Docker IPv6 networking; the default Compose binding is intentionally IPv4-only so Docker does not collapse IPv6 clients behind a shared proxy address.
 2. Configure `.env` with at least:
 
    ```bash
