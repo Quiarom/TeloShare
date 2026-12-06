@@ -11,8 +11,9 @@ services:
       - .env
     environment:
       PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-http://127.0.0.1:54321}
-      SQLITE_DATABASE_PATH: ${SQLITE_DATABASE_PATH:-/data/teloshare.db}
-      FILE_STORAGE_ROOT: ${FILE_STORAGE_ROOT:-/data/objects}
+      SQLITE_DATABASE_PATH: /data/teloshare.db
+      FILE_STORAGE_ROOT: /data/objects
+
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped

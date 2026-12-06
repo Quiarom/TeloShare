@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Drop } from '../../shared/dropTypes';
 import type { DropStore, WalletChallenge } from './types';
@@ -13,7 +13,8 @@ const DROP_COLUMNS = [
 ] as const;
 
 function databasePath(): string {
-  return process.env.SQLITE_DATABASE_PATH ?? join(homedir(), '.teloshare', 'teloshare.db');
+  const configured = process.env.SQLITE_DATABASE_PATH?.trim();
+  return configured || join(homedir(), '.teloshare', 'teloshare.db');
 }
 
 function rowToDrop(row: unknown): Drop {
@@ -25,8 +26,15 @@ export class SqliteDropStore implements DropStore {
 
   constructor(path = databasePath()) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+    if (path !== ':memory:') {
+      const resolvedPath = resolve(path);
+      const servedRoot = resolve(process.cwd());
+      if (resolvedPath.startsWith(`${servedRoot}/`)) {
+        throw new Error('SQLITE_DATABASE_PATH must not be inside the application web root');
+      }
+    }
     this.db = new Database(path);
-    this.db.pragma('journal_mode = WAL');
+    this.db.pragma('journal_mode = DELETE');
     this.migrate();
   }
 
