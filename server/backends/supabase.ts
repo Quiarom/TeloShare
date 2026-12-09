@@ -71,9 +71,10 @@ export class SupabaseDropStore implements DropStore {
   async countChallenges(ipHash: string, sinceIso: string): Promise<number> {
     const { count, error } = await this.client()
       .from('wallet_challenges')
-      .select('nonce', { count: 'exact', head: true })
+      .select('nonce', { count: 'exact' })
       .eq('ip_hash', ipHash)
-      .gte('created_at', sinceIso);
+      .gte('created_at', sinceIso)
+      .limit(1);
     if (error) throw new Error(error.message);
     return count ?? 0;
   }
