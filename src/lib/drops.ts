@@ -1,5 +1,5 @@
 import { apiFetch } from './api';
-import { decryptBlobFromLink, isEncryptedBlob } from './e2e';
+import { decryptBlobFromLink, isEncryptedBlob, saveLinkKey } from './e2e';
 import { authedApiFetch, type WalletSigner } from './walletAuth';
 import type {
   CreateDropRequest,
@@ -62,13 +62,14 @@ export async function markDropOpened(dropId: string, wallet: WalletSigner): Prom
   await authedApiFetch<DropResponse>(`/api/drops/${dropId}/open`, wallet, { method: 'POST' });
 }
 
-export async function downloadDropFile(fileUrl: string, fileName: string, encryptionKey?: CryptoKey): Promise<void> {
+export async function downloadDropFile(fileUrl: string, fileName: string, encryptionKey?: CryptoKey, dropId?: string, encodedKey?: string): Promise<void> {
   const response = await fetch(fileUrl);
   if (!response.ok) throw new Error('No se pudo descargar el archivo.');
   let blob = await response.blob();
   if (await isEncryptedBlob(blob)) {
     if (!encryptionKey) throw new Error('Falta la clave del link para descifrar este archivo.');
     blob = await decryptBlobFromLink(blob, encryptionKey);
+    if (dropId && encodedKey) saveLinkKey(dropId, encodedKey);
   }
   const objectUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');

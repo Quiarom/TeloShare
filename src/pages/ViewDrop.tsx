@@ -21,7 +21,7 @@ import LoadingState from '@/components/LoadingState';
 import ErrorMessage from '@/components/ErrorMessage';
 import { truncateHash, computeSHA256, formatFileSize } from '@/lib/hash';
 import { fetchDrop, downloadDropFile, markDropOpened } from '@/lib/drops';
-import { decryptBlobFromLink, decryptTextFromLink, importLinkEncryptionKey, isEncryptedBlob, isEncryptedText, linkKeyFromLocation } from '@/lib/e2e';
+import { decryptBlobFromLink, decryptTextFromLink, importLinkEncryptionKey, saveLinkKey, isEncryptedBlob, isEncryptedText, linkKeyFromLocation } from '@/lib/e2e';
 import { markOpenedOnChain } from '@/lib/anchor';
 import type { Drop } from '@/lib/supabaseClient';
 
@@ -80,6 +80,7 @@ const ViewDrop = () => {
     importLinkEncryptionKey(encodedKey)
       .then((key) => decryptTextFromLink(drop.text_content!, key))
       .then((text) => {
+        saveLinkKey(drop.id, encodedKey);
         setDecryptedText(text);
         setDecryptionError(null);
       })
@@ -102,6 +103,7 @@ const ViewDrop = () => {
       if (!encodedKey) return;
       const key = await importLinkEncryptionKey(encodedKey);
       const plaintext = await decryptBlobFromLink(encrypted, key);
+      saveLinkKey(drop.id, encodedKey);
       objectUrl = URL.createObjectURL(plaintext);
       if (!cancelled) setPreviewUrl(objectUrl);
     };
@@ -133,7 +135,7 @@ const ViewDrop = () => {
     try {
       const encodedKey = linkKeyFromLocation(dropId);
       const key = encodedKey ? await importLinkEncryptionKey(encodedKey) : undefined;
-      await downloadDropFile(fileUrl, drop.file_name || 'descarga', key);
+      await downloadDropFile(fileUrl, drop.file_name || 'descarga', key, drop.id, encodedKey ?? undefined);
     } catch (err) {
       console.error('Download failed:', err);
     } finally {

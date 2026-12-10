@@ -32,16 +32,23 @@ function storageKey(dropId: string): string {
 }
 
 export function saveLinkKey(dropId: string, key: string): void {
-  localStorage.setItem(storageKey(dropId), key);
+  try {
+    localStorage.setItem(storageKey(dropId), key);
+  } catch {
+    // The full link still carries the key when browser storage is unavailable.
+  }
 }
 
 export function linkKeyFromLocation(dropId?: string): string | null {
   const hashKey = window.location.hash.startsWith('#k=') ? window.location.hash.slice(3) || null : null;
-  if (hashKey && dropId && window.location.pathname === `/drop/${dropId}`) {
-    saveLinkKey(dropId, hashKey);
-    return hashKey;
+  if (hashKey && dropId && window.location.pathname === `/drop/${dropId}`) return hashKey;
+  if (dropId) {
+    try {
+      return localStorage.getItem(storageKey(dropId));
+    } catch {
+      return null;
+    }
   }
-  if (dropId) return localStorage.getItem(storageKey(dropId));
   return hashKey;
 }
 
