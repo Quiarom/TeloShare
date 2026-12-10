@@ -107,6 +107,18 @@ export class SupabaseDropStore implements DropStore {
     return Boolean(data);
   }
 
+  async revokeSession(jti: string, walletAddress: string, expiresAt: string): Promise<void> {
+    await this.client().from('revoked_sessions').delete().lt('expires_at', new Date().toISOString());
+    const { error } = await this.client().from('revoked_sessions').upsert({ jti, wallet_address: walletAddress, expires_at: expiresAt }, { onConflict: 'jti', ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  }
+
+  async isSessionRevoked(jti: string): Promise<boolean> {
+    const { data, error } = await this.client().from('revoked_sessions').select('jti').eq('jti', jti).limit(1).maybeSingle();
+    if (error) throw new Error(error.message);
+    return Boolean(data);
+  }
+
   async logSecurityEvent(params: Parameters<DropStore['logSecurityEvent']>[0]): Promise<void> {
     try {
       await this.client().from('security_events').insert({

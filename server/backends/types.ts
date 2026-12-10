@@ -50,6 +50,8 @@ export interface DropStore {
   createChallenge(challenge: WalletChallenge): Promise<void>;
   getChallenge(nonce: string, walletAddress: string): Promise<WalletChallenge | null>;
   consumeChallenge(nonce: string): Promise<boolean>;
+  revokeSession(jti: string, walletAddress: string, expiresAt: string): Promise<void>;
+  isSessionRevoked(jti: string): Promise<boolean>;
 
   logSecurityEvent(params: {
     eventType: SecurityEventType;

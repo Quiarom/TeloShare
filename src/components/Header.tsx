@@ -2,10 +2,23 @@ import { Link, useLocation } from 'react-router-dom';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { TerminalSquare, Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { revokeWalletSession } from '../lib/walletAuth';
 
 const Header = () => {
-  const { connected } = useWallet();
+  const { connected, publicKey } = useWallet();
+  const lastWalletAddress = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (connected && publicKey) {
+      lastWalletAddress.current = publicKey.toBase58();
+      return;
+    }
+    if (!connected && lastWalletAddress.current) {
+      void revokeWalletSession(lastWalletAddress.current);
+      lastWalletAddress.current = null;
+    }
+  }, [connected, publicKey]);
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 

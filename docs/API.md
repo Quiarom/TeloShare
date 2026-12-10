@@ -16,7 +16,7 @@ The API uses wallet challenge/response. Clients must not send a wallet address a
 3. `POST /api/auth/verify` with wallet, nonce and base64 signature.
 4. Send the returned token as `Authorization: Bearer <token>`.
 
-Challenges are one-time, expire quickly, and are rate limited. Sessions currently expire after one hour and are not yet revocable before expiry.
+Challenges are one-time, expire quickly, and are rate limited. Sessions expire after one hour and can be revoked with `POST /api/auth/logout`.
 
 ## Endpoints
 
@@ -24,6 +24,7 @@ Challenges are one-time, expire quickly, and are rate limited. Sessions currentl
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/challenge` | No | Create wallet signing challenge |
 | `POST` | `/api/auth/verify` | No | Verify signature and issue session |
+| `POST` | `/api/auth/logout` | Yes | Revoke the current session before expiry |
 | `POST` | `/api/drops` | Yes | Create share metadata and signed upload target |
 | `GET` | `/api/drops/:id` | Optional | Read a public share or an authorized private share |
 | `DELETE` | `/api/drops/:id` | Yes, sender | Delete share metadata and stored file |

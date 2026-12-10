@@ -120,6 +120,13 @@ export class TeloShareClient {
     return verified.token;
   }
 
+  async logout(): Promise<void> {
+    if (!this.token) return;
+    const token = this.token;
+    this.token = null;
+    await this.request('/api/auth/logout', { method: 'POST', token, authenticated: false });
+  }
+
   async createTextShare(input: CreateTextShareInput): Promise<ShareResult> {
     const response = await this.authedRequest<{ drop: Drop }>('/api/drops', {
       method: 'POST',
@@ -220,7 +227,8 @@ export class TeloShareClient {
 
   private async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
     const headers: Record<string, string> = { 'content-type': 'application/json' };
-    if (options.authenticated !== false && this.token) headers.authorization = `Bearer ${this.token}`;
+    const authToken = options.token ?? (options.authenticated === false ? null : this.token);
+    if (authToken) headers.authorization = `Bearer ${authToken}`;
     const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
       method: options.method ?? 'GET',
       headers,
@@ -236,6 +244,7 @@ interface RequestOptions {
   method?: string;
   body?: Record<string, unknown>;
   authenticated?: boolean;
+  token?: string | null;
 }
 
 function base64Encode(bytes: Uint8Array): string {

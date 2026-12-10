@@ -131,7 +131,12 @@ try {
     createdDropIds.splice(createdDropIds.indexOf(id), 1);
   }
 
-  console.log('Smoke test passed: auth, text share, wallet-gated file upload/download, access denial, sender list and delete.');
+  const logout = await request('/api/auth/logout', { method: 'POST', token });
+  assert(logout.response.status === 200, `logout failed (${logout.response.status}): ${JSON.stringify(logout.data)}`);
+  const revokedRead = await request('/api/drops/mine', { token });
+  assert(revokedRead.response.status === 401, `revoked session should return 401, got ${revokedRead.response.status}`);
+
+  console.log('Smoke test passed: auth, session revocation, text share, wallet-gated file upload/download, access denial, sender list and delete.');
 } catch (error) {
   console.error(`Smoke test failed: ${error instanceof Error ? error.message : error}`);
   process.exitCode = 1;

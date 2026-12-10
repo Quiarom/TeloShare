@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { handleAuthChallenge, handleAuthVerify } from "./server/handlers/auth";
+import { handleAuthChallenge, handleAuthLogout, handleAuthVerify } from "./server/handlers/auth";
 import {
   handleCreateDrop,
   handleInboxDrops,
@@ -22,6 +22,7 @@ function apiHandlerFor(pathname: string, method: string): ApiHandler | null {
   if (method === "GET" && normalized === "/api/health") return handleHealth;
   if (method === "POST" && normalized === "/api/auth/challenge") return handleAuthChallenge;
   if (method === "POST" && normalized === "/api/auth/verify") return handleAuthVerify;
+  if (method === "POST" && normalized === "/api/auth/logout") return handleAuthLogout;
   if (method === "POST" && normalized === "/api/drops") return handleCreateDrop;
   if (method === "GET" && normalized === "/api/drops/mine") return handleMyDrops;
   if (method === "GET" && normalized === "/api/drops/inbox") return handleInboxDrops;

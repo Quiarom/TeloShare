@@ -1,3 +1,4 @@
+import { getDropStore } from './backends';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import nacl from 'tweetnacl';
 import { PublicKey } from '@solana/web3.js';
@@ -95,14 +96,16 @@ export function bearerToken(request: Request): string | null {
   return authorization.slice('Bearer '.length).trim() || null;
 }
 
-export function authenticatedWallet(request: Request): string | null {
+export async function authenticatedWallet(request: Request): Promise<string | null> {
   const token = bearerToken(request);
   if (!token) return null;
-  return verifyWalletSession(token)?.wallet ?? null;
+  const payload = verifyWalletSession(token);
+  if (!payload?.jti || await getDropStore().isSessionRevoked(payload.jti)) return null;
+  return payload.wallet;
 }
 
-export function requireWallet(request: Request): { wallet: string } | { response: Response } {
-  const wallet = authenticatedWallet(request);
+export async function requireWallet(request: Request): Promise<{ wallet: string } | { response: Response }> {
+  const wallet = await authenticatedWallet(request);
   if (!wallet) {
     return {
       response: Response.json(

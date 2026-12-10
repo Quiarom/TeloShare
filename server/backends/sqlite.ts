@@ -77,6 +77,14 @@ export class SqliteDropStore implements DropStore {
       CREATE INDEX IF NOT EXISTS idx_wallet_challenges_ip_created ON wallet_challenges(ip_hash, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_wallet_challenges_wallet_created ON wallet_challenges(wallet_address, created_at DESC);
 
+      CREATE TABLE IF NOT EXISTS revoked_sessions (
+        jti TEXT PRIMARY KEY,
+        wallet_address TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        revoked_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_revoked_sessions_expires_at ON revoked_sessions(expires_at);
+
       CREATE TABLE IF NOT EXISTS security_events (
         id TEXT PRIMARY KEY,
         event_type TEXT NOT NULL,
@@ -164,6 +172,16 @@ export class SqliteDropStore implements DropStore {
     const result = this.db.prepare('UPDATE wallet_challenges SET consumed_at = ? WHERE nonce = ? AND consumed_at IS NULL')
       .run(new Date().toISOString(), nonce);
     return result.changes === 1;
+  }
+
+  async revokeSession(jti: string, walletAddress: string, expiresAt: string): Promise<void> {
+    this.db.prepare('DELETE FROM revoked_sessions WHERE expires_at < ?').run(new Date().toISOString());
+    this.db.prepare('INSERT OR IGNORE INTO revoked_sessions (jti, wallet_address, expires_at, revoked_at) VALUES (?, ?, ?, ?)')
+      .run(jti, walletAddress, expiresAt, new Date().toISOString());
+  }
+
+  async isSessionRevoked(jti: string): Promise<boolean> {
+    return Boolean(this.db.prepare('SELECT jti FROM revoked_sessions WHERE jti = ?').get(jti));
   }
 
   async logSecurityEvent(params: Parameters<DropStore['logSecurityEvent']>[0]): Promise<void> {

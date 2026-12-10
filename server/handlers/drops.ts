@@ -75,7 +75,7 @@ function validateCreateRequest(input: CreateDropRequest): string | null {
 
 export async function handleCreateDrop(request: Request): Promise<Response> {
   return withErrorHandling(async () => {
-    const auth = requireWallet(request);
+    const auth = await requireWallet(request);
     if ('response' in auth) return auth.response;
     const senderWallet = auth.wallet;
 
@@ -143,7 +143,7 @@ export async function handleGetDrop(request: Request): Promise<Response> {
     const dropId = extractDropId(request);
     if (!dropId) return apiError('Invalid drop id', 400);
 
-    const walletAddress = authenticatedWallet(request);
+    const walletAddress = await authenticatedWallet(request);
     const drop = await fetchDropById(dropId);
     if (!drop || !canReadDrop(drop, walletAddress)) {
       await logSecurityEvent({
@@ -167,7 +167,7 @@ export async function handleGetDrop(request: Request): Promise<Response> {
 
 export async function handleDeleteDrop(request: Request): Promise<Response> {
   return withErrorHandling(async () => {
-    const auth = requireWallet(request);
+    const auth = await requireWallet(request);
     if ('response' in auth) return auth.response;
 
     const dropId = extractDropId(request);
@@ -194,7 +194,7 @@ export async function handleDropResource(request: Request): Promise<Response> {
 
 async function listDrops(request: Request, column: 'sender_wallet' | 'recipient_wallet'): Promise<Response> {
   return withErrorHandling(async () => {
-    const auth = requireWallet(request);
+    const auth = await requireWallet(request);
     if ('response' in auth) return auth.response;
 
     const drops = await getDropStore().listDrops(column, auth.wallet);
@@ -212,7 +212,7 @@ export async function handleInboxDrops(request: Request): Promise<Response> {
 
 export async function handleOpenDrop(request: Request): Promise<Response> {
   return withErrorHandling(async () => {
-    const auth = requireWallet(request);
+    const auth = await requireWallet(request);
     if ('response' in auth) return auth.response;
 
     const dropId = extractDropId(request);
@@ -233,7 +233,7 @@ export async function handleOpenDrop(request: Request): Promise<Response> {
 
 export async function handleUpdateSolanaTx(request: Request): Promise<Response> {
   return withErrorHandling(async () => {
-    const auth = requireWallet(request);
+    const auth = await requireWallet(request);
     if ('response' in auth) return auth.response;
 
     const dropId = extractDropId(request);

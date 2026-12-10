@@ -34,6 +34,19 @@ export function clearWalletSession(walletAddress: string): void {
   sessionStorage.removeItem(sessionKey(walletAddress));
 }
 
+
+export async function revokeWalletSession(walletAddress: string): Promise<void> {
+  const key = sessionKey(walletAddress);
+  const token = sessionStorage.getItem(key);
+  sessionStorage.removeItem(key);
+  if (!token) return;
+  try {
+    await apiFetch('/api/auth/logout', { method: 'POST', token });
+  } catch {
+    // Local session is already cleared; server expiry remains the fallback.
+  }
+}
+
 export async function ensureWalletSession(wallet: WalletSigner): Promise<string> {
   if (!wallet.publicKey) throw new Error('Connect a wallet first');
   const walletAddress = wallet.publicKey.toBase58();
