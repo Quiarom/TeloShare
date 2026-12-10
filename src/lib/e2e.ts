@@ -86,7 +86,7 @@ export async function decryptTextFromLink(value: string, key: CryptoKey): Promis
 export async function encryptBlobForLink(blob: Blob, key: CryptoKey): Promise<Blob> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, await blob.arrayBuffer()));
-  return new Blob([FILE_MAGIC, iv, ciphertext], { type: blob.type || 'application/octet-stream' });
+  return new Blob([FILE_MAGIC, iv, ciphertext], { type: 'application/octet-stream' });
 }
 
 export async function isEncryptedBlob(blob: Blob): Promise<boolean> {
