@@ -1,11 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { getDropStore } from '../backends';
 import { logSecurityEvent } from '../db';
-import { apiError, json, readJson, withErrorHandling } from '../http';
+import { apiError, json, methodNotAllowed, readJson, withErrorHandling } from '../http';
 import {
   createWalletSession,
   isValidSolanaAddress,
   verifyWalletSignature,
+  bearerToken,
+  verifyWalletSession,
 } from '../security';
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
@@ -91,5 +93,16 @@ export async function handleAuthVerify(request: Request): Promise<Response> {
     const session = createWalletSession(walletAddress);
     await logSecurityEvent({ eventType: 'auth_success', walletAddress });
     return json(session);
+  });
+}
+
+export async function handleAuthLogout(request: Request): Promise<Response> {
+  return withErrorHandling(async () => {
+    if (request.method !== 'POST') return methodNotAllowed();
+    const token = bearerToken(request);
+    const payload = token ? verifyWalletSession(token) : null;
+    if (!payload?.jti) return apiError('Valid wallet session required', 401);
+    await getDropStore().revokeSession(payload.jti, payload.wallet, new Date(payload.exp * 1000).toISOString());
+    return json({ revoked: true });
   });
 }

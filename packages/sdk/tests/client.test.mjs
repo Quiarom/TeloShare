@@ -109,3 +109,19 @@ test('expired sessions are refreshed once and the request is retried', async () 
   assert.equal(listAttempts, 2);
   assert.equal(calls.filter(({ url }) => url.includes('/api/auth/verify')).length, 1);
 });
+
+test('logout revokes and clears the session token', async () => {
+  const calls = [];
+  const client = new TeloShareClient({
+    baseUrl: 'https://example.com',
+    fetch: async (url, options) => {
+      calls.push([String(url), options]);
+      return json({ revoked: true });
+    },
+  });
+  client.setSessionToken('session-token');
+  await client.logout();
+  assert.equal(client.getSessionToken(), null);
+  assert.equal(calls[0][0], 'https://example.com/api/auth/logout');
+  assert.equal(calls[0][1].headers.authorization, 'Bearer session-token');
+});
