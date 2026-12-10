@@ -123,8 +123,8 @@ export class TeloShareClient {
   async logout(): Promise<void> {
     if (!this.token) return;
     const token = this.token;
-    this.token = null;
     await this.request('/api/auth/logout', { method: 'POST', token, authenticated: false });
+    if (this.token === token) this.token = null;
   }
 
   async createTextShare(input: CreateTextShareInput): Promise<ShareResult> {
