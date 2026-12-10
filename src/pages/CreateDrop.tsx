@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import Layout from '@/components/Layout';
 import { computeSHA256, formatFileSize } from '@/lib/hash';
+import { createLinkEncryptionKey, encryptBlobForLink, encryptTextForLink } from '@/lib/e2e';
 import { createDrop, computeExpiresAt, deleteDrop, uploadDropFile, updateDropSolanaTx } from '@/lib/drops';
 import { isProofConfigured, recordProof } from '@/lib/anchor';
 import type { Drop } from '@/lib/supabaseClient';
@@ -64,6 +65,7 @@ const CreateDrop = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hashPreview, setHashPreview] = useState<string | null>(null);
   const [createdDrop, setCreatedDrop] = useState<Drop | null>(null);
+  const [shareKey, setShareKey] = useState<string | null>(null);
   const [proofTx, setProofTx] = useState<string | null>(null);
   const [proofError, setProofError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -136,6 +138,9 @@ const CreateDrop = () => {
     try {
       const content = mode === 'text' ? textContent : file!;
       const hash = await computeSHA256(content);
+      const encryption = await createLinkEncryptionKey();
+      const encryptedText = mode === 'text' ? await encryptTextForLink(textContent, encryption.key) : undefined;
+      const encryptedFile = mode === 'file' && file ? await encryptBlobForLink(file, encryption.key) : null;
 
       let contentType: Drop['content_type'] = 'text';
       if (mode === 'file' && file) {
@@ -145,7 +150,7 @@ const CreateDrop = () => {
       }
 
       const dropTitle = title.trim() || (mode === 'text'
-        ? textContent.slice(0, 60).trim() + (textContent.length > 60 ? '...' : '')
+        ? 'Texto cifrado'
         : file?.name || 'Sin título');
 
       const { drop, upload } = await createDrop({
@@ -155,7 +160,7 @@ const CreateDrop = () => {
         recipient_wallet: accessMode === 'wallet' ? recipientValue.trim() : undefined,
         recipient_email: accessMode === 'email' ? recipientValue.trim() : undefined,
         content_hash: hash,
-        text_content: mode === 'text' ? textContent : undefined,
+        text_content: encryptedText,
         file_name: mode === 'file' && file ? file.name : undefined,
         file_size: mode === 'file' && file ? file.size : undefined,
         expires_at: computeExpiresAt(expiration),
@@ -163,7 +168,7 @@ const CreateDrop = () => {
 
       if (mode === 'file' && file && upload) {
         try {
-          await uploadDropFile(file, upload);
+          await uploadDropFile(encryptedFile!, upload, file.name);
         } catch (uploadErr) {
           console.error('File upload failed:', uploadErr);
           try {
@@ -181,6 +186,7 @@ const CreateDrop = () => {
         }
       }
 
+      setShareKey(encryption.encoded);
       setCreatedDrop(drop);
 
       if (anchorWallet && isProofConfigured()) {
@@ -224,6 +230,7 @@ const CreateDrop = () => {
     setFile(null);
     setHashPreview(null);
     setCreatedDrop(null);
+    setShareKey(null);
     setProofTx(null);
     setProofError(null);
     setError(null);
@@ -241,7 +248,7 @@ const CreateDrop = () => {
 
   // ── Success screen ──────────────────────────────────────────────────────────
   if (createdDrop) {
-    const shareUrl = `${window.location.origin}/drop/${createdDrop.id}`;
+    const shareUrl = `${window.location.origin}/drop/${createdDrop.id}#k=${shareKey}`;
 
     return (
       <Layout>
@@ -264,6 +271,9 @@ const CreateDrop = () => {
               <label className="mb-2 block text-sm font-medium text-foreground">
                 Link del share
               </label>
+              <div className="mb-3 rounded-lg border border-accent/20 bg-accent/5 px-3 py-2 text-sm text-accent">
+                Este link incluye la clave de cifrado en el fragmento #. Sin ese fragmento, nadie — ni el servidor — puede recuperar el contenido.
+              </div>
               <div className="flex items-center gap-2">
                 <div className="flex-1 overflow-hidden rounded-lg border border-border bg-secondary/40 px-4 py-3 font-mono text-sm text-foreground">
                   <span className="block truncate">{shareUrl}</span>

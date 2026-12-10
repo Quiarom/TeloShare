@@ -21,6 +21,7 @@ import LoadingState from '@/components/LoadingState';
 import ErrorMessage from '@/components/ErrorMessage';
 import { truncateHash, computeSHA256, formatFileSize } from '@/lib/hash';
 import { fetchDrop, downloadDropFile, markDropOpened } from '@/lib/drops';
+import { decryptBlobFromLink, decryptTextFromLink, importLinkEncryptionKey, isEncryptedBlob, isEncryptedText, linkKeyFromLocation } from '@/lib/e2e';
 import { markOpenedOnChain } from '@/lib/anchor';
 import type { Drop } from '@/lib/supabaseClient';
 
@@ -40,6 +41,9 @@ const ViewDrop = () => {
   const [verified, setVerified] = useState<boolean | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [decryptedText, setDecryptedText] = useState<string | null>(null);
+  const [decryptionError, setDecryptionError] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!dropId) return;
@@ -64,6 +68,51 @@ const ViewDrop = () => {
   }, [dropId, publicKey, wallet]);
 
   useEffect(() => {
+    if (!drop?.text_content || !isEncryptedText(drop.text_content)) {
+      setDecryptedText(drop?.text_content ?? null);
+      return;
+    }
+    const encodedKey = linkKeyFromLocation();
+    if (!encodedKey) {
+      setDecryptionError('Este share está cifrado. Abrí el link completo con el fragmento #k= para verlo.');
+      return;
+    }
+    importLinkEncryptionKey(encodedKey)
+      .then((key) => decryptTextFromLink(drop.text_content!, key))
+      .then((text) => {
+        setDecryptedText(text);
+        setDecryptionError(null);
+      })
+      .catch(() => setDecryptionError('No se pudo descifrar este share con la clave del link.'));
+  }, [drop]);
+
+  useEffect(() => {
+    if (!drop || drop.content_type !== 'image' || !fileUrl) return;
+    let objectUrl: string | null = null;
+    let cancelled = false;
+    const loadPreview = async () => {
+      const response = await fetch(fileUrl);
+      if (!response.ok) return;
+      const encrypted = await response.blob();
+      if (!(await isEncryptedBlob(encrypted))) {
+        if (!cancelled) setPreviewUrl(fileUrl);
+        return;
+      }
+      const encodedKey = linkKeyFromLocation();
+      if (!encodedKey) return;
+      const key = await importLinkEncryptionKey(encodedKey);
+      const plaintext = await decryptBlobFromLink(encrypted, key);
+      objectUrl = URL.createObjectURL(plaintext);
+      if (!cancelled) setPreviewUrl(objectUrl);
+    };
+    loadPreview().catch(() => undefined);
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [drop, fileUrl]);
+
+  useEffect(() => {
     if (!drop || !publicKey || openedCalledRef.current) return;
     if (drop.access_mode !== 'wallet') return;
     if (drop.recipient_wallet !== publicKey.toBase58()) return;
@@ -81,7 +130,9 @@ const ViewDrop = () => {
     if (!drop?.storage_path || !fileUrl) return;
     setDownloading(true);
     try {
-      await downloadDropFile(fileUrl, drop.file_name || 'descarga');
+      const encodedKey = linkKeyFromLocation();
+      const key = encodedKey ? await importLinkEncryptionKey(encodedKey) : undefined;
+      await downloadDropFile(fileUrl, drop.file_name || 'descarga', key);
     } catch (err) {
       console.error('Download failed:', err);
     } finally {
@@ -96,17 +147,17 @@ const ViewDrop = () => {
   }, []);
 
   const handleVerify = useCallback(async () => {
-    if (!drop || !drop.text_content) return;
+    if (!drop || !decryptedText) return;
     setVerifying(true);
     try {
-      const reHash = await computeSHA256(drop.text_content);
+      const reHash = await computeSHA256(decryptedText);
       setVerified(reHash === drop.content_hash);
     } catch {
       setVerified(false);
     } finally {
       setVerifying(false);
     }
-  }, [drop]);
+  }, [drop, decryptedText]);
 
   // ── Loading ──
   if (loading) {
@@ -194,7 +245,7 @@ const ViewDrop = () => {
     );
   }
 
-  const shareUrl = `${window.location.origin}/drop/${drop.id}`;
+  const shareUrl = `${window.location.origin}/drop/${drop.id}${window.location.hash}`;
 
   return (
     <Layout>
@@ -244,13 +295,14 @@ const ViewDrop = () => {
             <div className="p-6 sm:p-8">
               <div className="rounded-lg border border-border/50 bg-secondary/20 p-4 sm:p-6">
                 <pre className="whitespace-pre-wrap text-base leading-relaxed text-foreground">
-                  {drop.text_content}
+                  {decryptedText ?? decryptionError ?? drop.text_content}
                 </pre>
               </div>
               <div className="mt-4 flex items-center justify-between">
                 <button
-                  onClick={() => handleCopy(drop.text_content!, 'content')}
-                  className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  onClick={() => handleCopy(decryptedText!, 'content')}
+                  disabled={!decryptedText}
+                  className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {copied === 'content' ? <Check className="h-4 w-4 text-accent" /> : <Copy className="h-4 w-4" />}
                   {copied === 'content' ? 'Copiado' : 'Copiar texto'}
@@ -280,10 +332,10 @@ const ViewDrop = () => {
             </div>
           ) : (
             <div className="p-6 sm:p-8">
-              {drop.content_type === 'image' && fileUrl && (
+              {drop.content_type === 'image' && previewUrl && (
                 <div className="mb-4 overflow-hidden rounded-lg border border-border/50">
                   <img
-                    src={fileUrl}
+                    src={previewUrl}
                     alt={drop.file_name || 'Imagen compartida'}
                     className="max-h-[500px] w-full bg-black/10 object-contain"
                   />
