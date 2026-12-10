@@ -74,6 +74,10 @@ export async function ensureWalletSession(wallet: WalletSigner): Promise<string>
     },
   });
 
+  if (!wallet.publicKey || wallet.publicKey.toBase58() !== walletAddress) {
+    void apiFetch('/api/auth/logout', { method: 'POST', token: verified.token }).catch(() => undefined);
+    throw new Error('Wallet disconnected before authentication completed');
+  }
   sessionStorage.setItem(key, verified.token);
   return verified.token;
 }
