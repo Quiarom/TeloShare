@@ -1,3 +1,17 @@
+import {
+  createLinkEncryptionKey,
+  encryptBlobForLink,
+  encryptTextForLink,
+} from './encryption.js';
+
+export {
+  decryptBlobFromLink,
+  decryptTextFromLink,
+  importLinkEncryptionKey,
+  isEncryptedBlob,
+  isEncryptedText,
+} from './encryption.js';
+
 export type DropContentType = 'text' | 'image' | 'file';
 export type DropAccessMode = 'public' | 'wallet';
 export type DropStatus = 'active' | 'opened' | 'expired';
@@ -43,6 +57,7 @@ export interface CreateTextShareInput {
   recipientWallet?: string;
   expiresAt?: string | null;
   description?: string;
+  encrypt?: boolean;
 }
 
 export interface CreateFileShareInput {
@@ -53,11 +68,14 @@ export interface CreateFileShareInput {
   recipientWallet?: string;
   expiresAt?: string | null;
   description?: string;
+  encrypt?: boolean;
 }
 
 export interface ShareResult {
   drop: Drop;
   fileUrl?: string;
+  shareUrl?: string;
+  encryptionKey?: string;
 }
 
 export class TeloShareError extends Error {
@@ -132,6 +150,8 @@ export class TeloShareClient {
   }
 
   async createTextShare(input: CreateTextShareInput): Promise<ShareResult> {
+    const encryption = input.encrypt === false ? null : await createLinkEncryptionKey();
+    const encryptedText = encryption ? await encryptTextForLink(input.text, encryption.key) : input.text;
     const response = await this.authedRequest<{ drop: Drop }>('/api/drops', {
       method: 'POST',
       body: {
@@ -141,14 +161,20 @@ export class TeloShareClient {
         access_mode: input.accessMode ?? 'public',
         recipient_wallet: input.accessMode === 'wallet' ? input.recipientWallet : undefined,
         content_hash: await sha256Hex(input.text),
-        text_content: input.text,
+        text_content: encryptedText,
         expires_at: input.expiresAt ?? null,
       },
     });
-    return { drop: response.drop };
+    return {
+      drop: response.drop,
+      shareUrl: `${this.baseUrl}/drop/${response.drop.id}${encryption ? `#k=${encryption.encoded}` : ''}`,
+      encryptionKey: encryption?.encoded,
+    };
   }
 
   async createFileShare(input: CreateFileShareInput): Promise<ShareResult> {
+    const encryption = input.encrypt === false ? null : await createLinkEncryptionKey();
+    const uploadBlob = encryption ? await encryptBlobForLink(input.file, encryption.key) : input.file;
     const response = await this.authedRequest<{
       drop: Drop;
       upload?: { signedUrl: string };
@@ -168,14 +194,18 @@ export class TeloShareClient {
     });
     if (!response.upload?.signedUrl) throw new Error('API did not return a signed upload URL');
     try {
-      await this.uploadFile(input.file, input.fileName, response.upload.signedUrl);
+      await this.uploadFile(uploadBlob, input.fileName, response.upload.signedUrl);
     } catch (error) {
       await this.deleteShare(response.drop.id).catch((rollbackError) => {
         console.error('failed to roll back incomplete share upload', rollbackError);
       });
       throw error;
     }
-    return { drop: response.drop };
+    return {
+      drop: response.drop,
+      shareUrl: `${this.baseUrl}/drop/${response.drop.id}${encryption ? `#k=${encryption.encoded}` : ''}`,
+      encryptionKey: encryption?.encoded,
+    };
   }
 
   async uploadFile(file: Blob, fileName: string, signedUrl: string): Promise<void> {

@@ -157,12 +157,12 @@ The original spoofable `x-wallet-address` model has been replaced by server-side
 - basic audit events for auth, create, read, open, delete, and denied access;
 - rollback of metadata when file upload fails.
 
-Browser shares use AES-GCM encryption with the key carried only in the URL fragment (`#k=`). Still not production security infrastructure: metadata remains visible, SDK encryption parity and per-recipient key wrapping are pending, and distributed rate limiting, malware scanning and a formal external audit are still missing. Email-gated shares are disabled until email authentication is implemented end-to-end.
+Browser and SDK shares use AES-GCM encryption by default with the key carried only in the URL fragment (`#k=`). Still not production security infrastructure: metadata remains visible, per-recipient key wrapping is pending, and distributed rate limiting, malware scanning and a formal external audit are still missing. Email-gated shares are disabled until email authentication is implemented end-to-end.
 
 ## Roadmap
 
 - [x] Server-side wallet signature verification.
-- [x] Browser end-to-end encryption using keys in URL fragments.
+- [x] Browser/SDK end-to-end encryption using keys in URL fragments.
 - [ ] Code splitting and bundle optimization.
 - [x] E2E coverage in CI.
 - [x] Expiration enforcement in API authorization.

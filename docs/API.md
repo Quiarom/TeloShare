@@ -69,6 +69,10 @@ Create metadata first:
 
 For file/image content the response includes `upload.signedUrl`. Upload bytes directly to that URL using `PUT` multipart form data. If upload fails, clients should call `DELETE /api/drops/:id` to roll back the metadata; the SDK/high-level app already follows this lifecycle.
 
+## Encryption envelope
+
+Browser and SDK clients encrypt content client-side by default. Text uses a `TSE1.<iv>.<ciphertext>` base64url envelope; files use a binary `TSE1` magic prefix followed by a 12-byte AES-GCM IV and ciphertext/tag. Content keys are carried in URL fragments (`#k=`) and must not be sent to API endpoints. The API treats encrypted payloads as opaque data, while titles, filenames, sizes, wallets, timestamps, and plaintext hashes remain metadata.
+
 ## Authorization model
 
 - Public, unexpired shares are readable without authentication.
