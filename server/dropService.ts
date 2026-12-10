@@ -3,6 +3,7 @@ import { getDropStore } from './backends';
 
 export const MAX_FILE_SIZE = 50 * 1024 * 1024;
 export const MAX_TEXT_LENGTH = 100_000;
+export const MAX_ENCRYPTED_TEXT_LENGTH = 140_000;
 
 export function isDropExpired(drop: Drop): boolean {
   return Boolean(drop.expires_at && new Date(drop.expires_at).getTime() <= Date.now());

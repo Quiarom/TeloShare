@@ -5,6 +5,7 @@ import { authenticatedWallet, isValidSolanaAddress, requireWallet } from '../sec
 import {
   MAX_FILE_SIZE,
   MAX_TEXT_LENGTH,
+  MAX_ENCRYPTED_TEXT_LENGTH,
   canOpenDrop,
   canReadDrop,
   extractDropId,
@@ -57,7 +58,8 @@ function validateCreateRequest(input: CreateDropRequest): string | null {
 
   if (input.content_type === 'text') {
     if (!input.text_content?.trim()) return 'text_content is required for text drops';
-    if (input.text_content.length > MAX_TEXT_LENGTH) return 'Text content is too large';
+    const textLimit = input.text_content.startsWith('TSE1.') ? MAX_ENCRYPTED_TEXT_LENGTH : MAX_TEXT_LENGTH;
+    if (input.text_content.length > textLimit) return 'Text content is too large';
   } else {
     if (!input.file_name) return 'file_name is required for file drops';
     if (!input.file_size || input.file_size <= 0) return 'file_size is required for file drops';
