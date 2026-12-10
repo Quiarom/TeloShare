@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { getDropStore } from '../backends';
 import { logSecurityEvent } from '../db';
-import { apiError, json, readJson, withErrorHandling } from '../http';
+import { apiError, json, methodNotAllowed, readJson, withErrorHandling } from '../http';
 import {
   createWalletSession,
   isValidSolanaAddress,
@@ -98,6 +98,7 @@ export async function handleAuthVerify(request: Request): Promise<Response> {
 
 export async function handleAuthLogout(request: Request): Promise<Response> {
   return withErrorHandling(async () => {
+    if (request.method !== 'POST') return methodNotAllowed();
     const token = bearerToken(request);
     const payload = token ? verifyWalletSession(token) : null;
     if (!payload?.jti) return apiError('Valid wallet session required', 401);
