@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import Layout from '@/components/Layout';
 import { computeSHA256, formatFileSize } from '@/lib/hash';
-import { createLinkEncryptionKey, encryptBlobForLink, encryptTextForLink } from '@/lib/e2e';
+import { createLinkEncryptionKey, encryptBlobForLink, encryptTextForLink, saveLinkKey } from '@/lib/e2e';
 import { createDrop, computeExpiresAt, deleteDrop, uploadDropFile, updateDropSolanaTx } from '@/lib/drops';
 import { isProofConfigured, recordProof } from '@/lib/anchor';
 import type { Drop } from '@/lib/supabaseClient';
@@ -186,6 +186,7 @@ const CreateDrop = () => {
         }
       }
 
+      saveLinkKey(drop.id, encryption.encoded);
       setShareKey(encryption.encoded);
       setCreatedDrop(drop);
 

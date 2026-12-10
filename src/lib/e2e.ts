@@ -27,9 +27,27 @@ export async function importLinkEncryptionKey(encoded: string): Promise<CryptoKe
   return crypto.subtle.importKey('raw', base64UrlDecode(encoded).buffer as ArrayBuffer, 'AES-GCM', false, ['decrypt']);
 }
 
-export function linkKeyFromLocation(): string | null {
-  if (!window.location.hash.startsWith('#k=')) return null;
-  return window.location.hash.slice(3) || null;
+function storageKey(dropId: string): string {
+  return `teloshare-link-key:${dropId}`;
+}
+
+export function saveLinkKey(dropId: string, key: string): void {
+  localStorage.setItem(storageKey(dropId), key);
+}
+
+export function linkKeyFromLocation(dropId?: string): string | null {
+  const hashKey = window.location.hash.startsWith('#k=') ? window.location.hash.slice(3) || null : null;
+  if (hashKey && dropId && window.location.pathname === `/drop/${dropId}`) {
+    saveLinkKey(dropId, hashKey);
+    return hashKey;
+  }
+  if (dropId) return localStorage.getItem(storageKey(dropId));
+  return hashKey;
+}
+
+export function shareUrlWithKey(dropId: string): string {
+  const key = linkKeyFromLocation(dropId);
+  return `${window.location.origin}/drop/${dropId}${key ? `#k=${key}` : ''}`;
 }
 
 export async function encryptTextForLink(text: string, key: CryptoKey): Promise<string> {

@@ -13,6 +13,7 @@ import Layout from '@/components/Layout';
 import LoadingState from '@/components/LoadingState';
 import ErrorMessage from '@/components/ErrorMessage';
 import { fetchDrop } from '@/lib/drops';
+import { shareUrlWithKey } from '@/lib/e2e';
 import type { Drop } from '@/lib/supabaseClient';
 
 type RowProps = { label: string; children: ReactNode };
@@ -246,7 +247,7 @@ const Receipt = () => {
             {copied ? 'Copiado' : 'Copiar detalles'}
           </button>
           <Link
-            to={`/drop/${drop.id}`}
+            to={shareUrlWithKey(drop.id).replace(window.location.origin, '')}
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-base font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
             <ArrowLeft className="h-4 w-4" />

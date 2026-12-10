@@ -72,7 +72,7 @@ const ViewDrop = () => {
       setDecryptedText(drop?.text_content ?? null);
       return;
     }
-    const encodedKey = linkKeyFromLocation();
+    const encodedKey = linkKeyFromLocation(dropId);
     if (!encodedKey) {
       setDecryptionError('Este share está cifrado. Abrí el link completo con el fragmento #k= para verlo.');
       return;
@@ -98,7 +98,7 @@ const ViewDrop = () => {
         if (!cancelled) setPreviewUrl(fileUrl);
         return;
       }
-      const encodedKey = linkKeyFromLocation();
+      const encodedKey = linkKeyFromLocation(dropId);
       if (!encodedKey) return;
       const key = await importLinkEncryptionKey(encodedKey);
       const plaintext = await decryptBlobFromLink(encrypted, key);
@@ -115,6 +115,7 @@ const ViewDrop = () => {
   useEffect(() => {
     if (!drop || !publicKey || openedCalledRef.current) return;
     if (drop.access_mode !== 'wallet') return;
+    if (isEncryptedText(drop.text_content ?? '') && !decryptedText) return;
     if (drop.recipient_wallet !== publicKey.toBase58()) return;
     if (drop.status === 'opened') return;
     openedCalledRef.current = true;
@@ -124,13 +125,13 @@ const ViewDrop = () => {
         console.warn('markOpenedOnChain failed:', err)
       );
     }
-  }, [drop, publicKey, wallet, anchorWallet, connection]);
+  }, [drop, publicKey, wallet, anchorWallet, connection, decryptedText]);
 
   const handleDownload = useCallback(async () => {
     if (!drop?.storage_path || !fileUrl) return;
     setDownloading(true);
     try {
-      const encodedKey = linkKeyFromLocation();
+      const encodedKey = linkKeyFromLocation(dropId);
       const key = encodedKey ? await importLinkEncryptionKey(encodedKey) : undefined;
       await downloadDropFile(fileUrl, drop.file_name || 'descarga', key);
     } catch (err) {
@@ -245,7 +246,7 @@ const ViewDrop = () => {
     );
   }
 
-  const shareUrl = `${window.location.origin}/drop/${drop.id}${window.location.hash}`;
+  const shareUrl = `${window.location.origin}/drop/${drop.id}${linkKeyFromLocation(drop.id) ? `#k=${linkKeyFromLocation(drop.id)}` : ''}`;
 
   return (
     <Layout>
