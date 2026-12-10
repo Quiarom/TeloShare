@@ -136,4 +136,4 @@ These scripts are only for the simple self-hosted adapter pair with `FILE_STORAG
 - Compose caps json-file logs at 10 MB per file with 3 rotated files per service.
 - Point uptime monitoring at `/api/health`; it verifies that the configured metadata store can answer a query, not just that the static frontend serves.
 - Back up the `teloshare-data` volume with `scripts/backup-selfhost.sh` in SQLite/filesystem mode, or use provider backups for Postgres/Supabase/S3 adapters.
-- Current known production gaps are documented in `SECURITY.md`: no E2E encryption, no malware scanning, and no distributed rate limiting across all endpoints.
+- Current known production gaps are documented in `SECURITY.md`: metadata visibility/SDK encryption parity, no malware scanning, and no distributed rate limiting across all endpoints.

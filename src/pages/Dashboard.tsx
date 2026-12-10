@@ -22,6 +22,7 @@ import ErrorMessage from '@/components/ErrorMessage';
 import EmptyState from '@/components/EmptyState';
 import { truncateHash } from '@/lib/hash';
 import { fetchMyDrops } from '@/lib/drops';
+import { shareUrlWithKey } from '@/lib/e2e';
 import type { Drop } from '@/lib/supabaseClient';
 
 const Dashboard = () => {
@@ -260,7 +261,7 @@ const Dashboard = () => {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <Link
-                            to={`/drop/${drop.id}`}
+                            to={shareUrlWithKey(drop.id).replace(window.location.origin, '')}
                             className="block truncate text-sm font-medium text-foreground transition-colors hover:text-primary"
                           >
                             {drop.title}
@@ -300,7 +301,7 @@ const Dashboard = () => {
                             onClick={(e) => {
                               e.preventDefault();
                               handleCopy(
-                                `${window.location.origin}/drop/${drop.id}`,
+                                shareUrlWithKey(drop.id),
                                 drop.id
                               );
                             }}
@@ -315,7 +316,7 @@ const Dashboard = () => {
                             )}
                           </button>
                           <Link
-                            to={`/drop/${drop.id}`}
+                            to={shareUrlWithKey(drop.id).replace(window.location.origin, '')}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"
                             title="Abrir share"
                             aria-label="Abrir share"

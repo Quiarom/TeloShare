@@ -38,7 +38,7 @@ pnpm test:sdk http://localhost:5173
 - `0.1.x`: internal developer preview; breaking changes allowed but must be documented in release notes.
 - `0.2.x`: public alpha after VPS migration and hosted validation.
 - `0.x` minor releases may break behavior; patch releases must not.
-- `1.0` only after encrypted delivery/session revocation decisions are final.
+- `1.0` only after SDK encryption parity and session revocation behavior are final.
 
 ## Backend compatibility rule
 

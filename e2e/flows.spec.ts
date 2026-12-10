@@ -76,9 +76,24 @@ test('created public drop is viewable via share URL', async ({ walletPage: page 
   const uniqueContent = `E2E viewable drop ${Date.now()}`;
   const shareUrl = await createPublicTextDrop(page, uniqueContent);
 
+  expect(shareUrl).toContain('#k=');
   await page.goto(shareUrl);
   await expect(page.getByText(uniqueContent).first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Detalles del envío')).toBeVisible();
+});
+
+test('encrypted share cannot be read without the link key fragment', async ({ walletPage: page }) => {
+  const shareUrl = await createPublicTextDrop(page, `Encrypted key test ${Date.now()}`);
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(shareUrl.split('#')[0]);
+  await expect(page.getByText('Este share está cifrado.')).toBeVisible({ timeout: 10_000 });
+});
+
+test('dashboard preserves the local encryption key in share links', async ({ walletPage: page }) => {
+  await createPublicTextDrop(page, `Dashboard key test ${Date.now()}`);
+  await page.goto('/dashboard');
+  const href = await page.getByTitle('Abrir share').first().getAttribute('href');
+  expect(href).toContain('#k=');
 });
 
 test('receipt page loads for a public drop', async ({ walletPage: page }) => {
