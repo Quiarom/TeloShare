@@ -123,7 +123,11 @@ export class TeloShareClient {
   async logout(): Promise<void> {
     if (!this.token) return;
     const token = this.token;
-    await this.request('/api/auth/logout', { method: 'POST', token, authenticated: false });
+    try {
+      await this.request('/api/auth/logout', { method: 'POST', token, authenticated: false });
+    } catch (error) {
+      if (!(error instanceof TeloShareError && error.status === 401)) throw error;
+    }
     if (this.token === token) this.token = null;
   }
 
