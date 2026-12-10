@@ -41,7 +41,16 @@ export function saveLinkKey(dropId: string, key: string): void {
 
 export function linkKeyFromLocation(dropId?: string): string | null {
   const hashKey = window.location.hash.startsWith('#k=') ? window.location.hash.slice(3) || null : null;
-  if (hashKey && dropId && window.location.pathname === `/drop/${dropId}`) return hashKey;
+  if (hashKey && dropId && window.location.pathname === `/drop/${dropId}`) {
+    let existing: string | null = null;
+    try {
+      existing = localStorage.getItem(storageKey(dropId));
+    } catch {
+      existing = null;
+    }
+    if (!existing) saveLinkKey(dropId, hashKey);
+    return hashKey;
+  }
   if (dropId) {
     try {
       return localStorage.getItem(storageKey(dropId));
