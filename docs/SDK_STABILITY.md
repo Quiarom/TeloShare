@@ -29,6 +29,7 @@ Run locally:
 
 ```bash
 pnpm test:sdk:unit
+pnpm check:sdk:package
 pnpm build:sdk
 pnpm test:sdk http://localhost:5173
 ```

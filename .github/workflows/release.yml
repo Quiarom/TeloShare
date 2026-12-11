@@ -1,0 +1,41 @@
+name: Release SDK
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to npm after validation
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  sdk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org/
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:sdk:unit
+      - run: pnpm check:sdk:package
+
+      - name: Dry-run npm publish
+        working-directory: packages/sdk
+        run: npm publish --dry-run --access public --tag alpha
+
+      - name: Publish npm package
+        if: inputs.publish
+        working-directory: packages/sdk
+        run: npm publish --access public --tag alpha
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

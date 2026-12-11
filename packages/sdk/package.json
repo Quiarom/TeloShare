@@ -14,7 +14,9 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "src",
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=22"
@@ -22,9 +24,30 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "pnpm build && node --test tests/*.test.mjs"
+    "test": "pnpm build && node --test tests/*.test.mjs",
+    "prepublishOnly": "pnpm build"
   },
   "publishConfig": {
-    "access": "public"
-  }
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "author": "Quiarom",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Quiarom/TeloShare.git",
+    "directory": "packages/sdk"
+  },
+  "homepage": "https://github.com/Quiarom/TeloShare/tree/main/packages/sdk",
+  "bugs": "https://github.com/Quiarom/TeloShare/issues",
+  "keywords": [
+    "teloshare",
+    "solana",
+    "web3",
+    "file-sharing",
+    "verifiable-delivery",
+    "e2e-encryption",
+    "sdk",
+    "typescript"
+  ],
+  "sideEffects": false
 }

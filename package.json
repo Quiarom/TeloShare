@@ -14,9 +14,11 @@
     "web3",
     "file-sharing",
     "wallet-gating",
-    "react",
+    "verifiable-delivery",
+    "e2e-encryption",
+    "selfhosted",
     "typescript",
-    "supabase"
+    "sdk"
   ],
   "scripts": {
     "dev": "vite --host",
@@ -34,7 +36,8 @@
     "test:sdk": "node scripts/smoke-sdk.mjs",
     "test:sdk:unit": "pnpm --filter @teloshare/sdk test",
     "test:sqlite": "node --import tsx --test server/backends/sqlite.test.ts",
-    "test:filesystem": "node --import tsx --test server/backends/filesystem.test.ts"
+    "test:filesystem": "node --import tsx --test server/backends/filesystem.test.ts",
+    "check:sdk:package": "node scripts/check-sdk-package.mjs"
   },
   "dependencies": {
     "@coral-xyz/anchor": "0.32.0",
