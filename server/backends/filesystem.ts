@@ -100,7 +100,10 @@ export async function handleFileUpload(request: Request): Promise<Response> {
     const form = await request.formData();
     const file = Array.from(form.values()).find((value) => value instanceof File) as File | undefined;
     if (!file) return apiError('File is required', 400);
-    if (file.size > 50 * 1024 * 1024) return apiError('File exceeds the 50 MB limit', 400);
+    const header = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    const isEncryptedEnvelope = header.length === 4 && header[0] === 84 && header[1] === 83 && header[2] === 69 && header[3] === 49;
+    const maxStoredSize = 50 * 1024 * 1024 + (isEncryptedEnvelope ? 32 : 0);
+    if (file.size > maxStoredSize) return apiError('File exceeds the 50 MB limit', 400);
 
     const destination = safeObjectPath(payload.path);
     await mkdir(dirname(destination), { recursive: true });

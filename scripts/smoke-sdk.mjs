@@ -3,7 +3,7 @@
  * Live smoke test for packages/sdk against a running TeLoShare API.
  * Build the SDK first: pnpm --filter @teloshare/sdk build
  */
-import { TeloShareClient } from '../packages/sdk/dist/index.js';
+import { TeloShareClient, decryptBlobFromLink } from '../packages/sdk/dist/index.js';
 import { Keypair } from '@solana/web3.js';
 import nacl from 'tweetnacl';
 
@@ -38,7 +38,9 @@ try {
   assert(fetched.fileUrl, 'missing signed file URL');
   const download = await fetch(fetched.fileUrl);
   assert(download.ok, `download failed ${download.status}`);
-  assert((await download.text()) === fileContent, 'file content mismatch');
+  const encrypted = await download.blob();
+  const decrypted = await decryptBlobFromLink(encrypted, file.encryptionKey);
+  assert((await decrypted.text()) === fileContent, 'file content mismatch');
 
   const created = await client.listCreated();
   assert(created.some((drop) => drop.id === file.drop.id), 'file missing from created list');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TeloShareClient } from '../dist/index.js';
+import { TeloShareClient, decryptBlobFromLink, decryptTextFromLink } from '../dist/index.js';
 
 const walletAddress = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
 const wallet = {
@@ -124,4 +124,102 @@ test('logout revokes and clears the session token', async () => {
   assert.equal(client.getSessionToken(), null);
   assert.equal(calls[0][0], 'https://example.com/api/auth/logout');
   assert.equal(calls[0][1].headers.authorization, 'Bearer session-token');
+});
+
+test('createTextShare encrypts content and returns a fragment share URL', async () => {
+  let createBody;
+  const fetchImpl = async (url, init = {}) => {
+    const path = new URL(String(url)).pathname;
+    if (path === '/api/auth/challenge') return json({ nonce: 'nonce-1', message: 'sign me' });
+    if (path === '/api/auth/verify') return json({ token: 'session-token' });
+    if (path === '/api/drops' && init.method === 'POST') {
+      createBody = JSON.parse(init.body);
+      return json({ drop: { id: 'drop-encrypted' } }, 201);
+    }
+    throw new Error(`unexpected request ${init.method ?? 'GET'} ${path}`);
+  };
+  const client = new TeloShareClient({ baseUrl: 'https://share.test', wallet, fetch: fetchImpl });
+
+  const result = await client.createTextShare({ title: 'secret', text: 'plaintext secret' });
+
+  assert.notEqual(createBody.text_content, 'plaintext secret');
+  assert.ok(createBody.text_content.startsWith('TSE1.'));
+  assert.ok(!createBody.text_content.includes('plaintext secret'));
+  assert.ok(result.shareUrl.includes('/drop/drop-encrypted#k='));
+  assert.equal(await decryptTextFromLink(createBody.text_content, result.encryptionKey), 'plaintext secret');
+});
+
+test('createFileShare encrypts uploaded bytes by default', async () => {
+  let uploadedFile;
+  const fetchImpl = async (url, init = {}) => {
+    const textUrl = String(url);
+    const path = new URL(textUrl).pathname;
+    if (path === '/api/auth/challenge') return json({ nonce: 'nonce-1', message: 'sign me' });
+    if (path === '/api/auth/verify') return json({ token: 'session-token' });
+    if (path === '/api/drops' && init.method === 'POST') {
+      return json({ drop: { id: 'drop-file' }, upload: { signedUrl: 'https://storage.test/upload' } }, 201);
+    }
+    if (textUrl === 'https://storage.test/upload') {
+      uploadedFile = init.body.get('');
+      return json({});
+    }
+    throw new Error(`unexpected request ${init.method ?? 'GET'} ${path}`);
+  };
+  const client = new TeloShareClient({ baseUrl: 'https://share.test', wallet, fetch: fetchImpl });
+
+  const result = await client.createFileShare({ title: 'file', fileName: 'a.txt', file: new Blob(['file secret'], { type: 'text/plain' }) });
+
+  const magic = new TextDecoder().decode((await uploadedFile.slice(0, 4).arrayBuffer()));
+  assert.equal(magic, 'TSE1');
+  assert.equal(uploadedFile.type, 'application/octet-stream');
+  assert.notEqual(await uploadedFile.text(), 'file secret');
+  const decrypted = await decryptBlobFromLink(uploadedFile, result.encryptionKey);
+  assert.equal(await decrypted.text(), 'file secret');
+});
+
+test('createTextShare can opt out of encryption explicitly', async () => {
+  let createBody;
+  const fetchImpl = async (url, init = {}) => {
+    const path = new URL(String(url)).pathname;
+    if (path === '/api/auth/challenge') return json({ nonce: 'nonce-1', message: 'sign me' });
+    if (path === '/api/auth/verify') return json({ token: 'session-token' });
+    if (path === '/api/drops' && init.method === 'POST') {
+      createBody = JSON.parse(init.body);
+      return json({ drop: { id: 'drop-plain' } }, 201);
+    }
+    throw new Error(`unexpected request ${init.method ?? 'GET'} ${path}`);
+  };
+  const client = new TeloShareClient({ baseUrl: 'https://share.test', wallet, fetch: fetchImpl });
+
+  const result = await client.createTextShare({ title: 'plain', text: 'plaintext', encrypt: false });
+
+  assert.equal(createBody.text_content, 'plaintext');
+  assert.equal(result.encryptionKey, undefined);
+  assert.ok(!result.shareUrl.includes('#k='));
+});
+
+test('decryptBlobFromLink rejects plaintext substitution', async () => {
+  await assert.rejects(
+    decryptBlobFromLink(new Blob(['plaintext replacement']), 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'),
+    /Invalid encrypted file envelope/,
+  );
+});
+
+test('maximum-length multilingual text fits the encrypted API envelope limit', async () => {
+  let createBody;
+  const fetchImpl = async (url, init = {}) => {
+    const path = new URL(String(url)).pathname;
+    if (path === '/api/auth/challenge') return json({ nonce: 'nonce-1', message: 'sign me' });
+    if (path === '/api/auth/verify') return json({ token: 'session-token' });
+    if (path === '/api/drops' && init.method === 'POST') {
+      createBody = JSON.parse(init.body);
+      return json({ drop: { id: 'drop-unicode' } }, 201);
+    }
+    throw new Error(`unexpected request ${init.method ?? 'GET'} ${path}`);
+  };
+  const client = new TeloShareClient({ baseUrl: 'https://share.test', wallet, fetch: fetchImpl });
+
+  await client.createTextShare({ title: 'unicode', text: '€'.repeat(100_000) });
+
+  assert.ok(createBody.text_content.length <= 400_044);
 });
