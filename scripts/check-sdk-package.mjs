@@ -1,6 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
+execFileSync('pnpm', ['--filter', '@teloshare/sdk', 'build'], {
+  cwd: new URL('..', import.meta.url),
+  stdio: 'inherit',
+});
+
 const output = execFileSync('npm', ['pack', '--dry-run', '--json'], {
   cwd: new URL('../packages/sdk', import.meta.url),
   encoding: 'utf8',
