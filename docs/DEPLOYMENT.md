@@ -3,35 +3,29 @@
 TeLoShare has two runtime parts:
 
 1. the React/Vite client;
-2. trusted server-side API routes that talk to Supabase Postgres and Storage with the service role.
+2. trusted server-side API routes that use a `DropStore` metadata adapter and an `ObjectStore` file adapter.
 
-The service role key must never be exposed to the browser or committed to git.
+The simple default is SQLite metadata plus filesystem object storage. Supabase Postgres/Storage remains available as an optional managed adapter; its service role key must never be exposed to the browser or committed to git.
 
 ## Local full-stack development
 
-Requirements: Node.js 22+, pnpm, Docker, Supabase CLI.
+Requirements: Node.js 22+ and pnpm.
 
 ```bash
 pnpm install
-supabase start
-supabase db reset
-```
-
-Create `.env` from the local Supabase values without committing it:
-
-```bash
 cp .env.example .env
-# SUPABASE_URL=http://127.0.0.1:54321
-# SUPABASE_SERVICE_ROLE_KEY=<local service role key from `supabase status`>
-# WALLET_SESSION_SECRET=<random at least 32 characters>
+# Set WALLET_SESSION_SECRET to a random value of at least 32 characters.
+# The example uses DROP_STORE_BACKEND=sqlite and OBJECT_STORE_BACKEND=filesystem.
+pnpm dev
 ```
 
 Run and verify:
 
 ```bash
-pnpm dev
 pnpm test:smoke http://localhost:5173
 ```
+
+For the optional local Supabase adapter, also install Docker and Supabase CLI, then run `supabase start && supabase db reset`, fill `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, and set both backend variables to `supabase`.
 
 The smoke test verifies real wallet challenge signing, session verification, text share creation/read/delete, wallet-gated file upload/download, and unauthenticated access denial.
 
@@ -131,9 +125,9 @@ These scripts are only for the simple self-hosted adapter pair with `FILE_STORAG
 
 ## Operational notes
 
-- Apply migrations before starting the app.
+- Apply migrations before starting the app when using the Supabase adapter. SQLite initializes its local schema automatically.
 - Rotate `WALLET_SESSION_SECRET` to invalidate all existing wallet sessions.
 - Compose caps json-file logs at 10 MB per file with 3 rotated files per service.
 - Point uptime monitoring at `/api/health`; it verifies that the configured metadata store can answer a query, not just that the static frontend serves.
 - Back up the `teloshare-data` volume with `scripts/backup-selfhost.sh` in SQLite/filesystem mode, or use provider backups for Postgres/Supabase/S3 adapters.
-- Current known production gaps are documented in `SECURITY.md`: metadata visibility/SDK encryption parity, no malware scanning, and no distributed rate limiting across all endpoints.
+- Current known production gaps are documented in `SECURITY.md`: metadata visibility, no malware scanning, and no distributed rate limiting across all endpoints.

@@ -24,6 +24,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm test:sdk:unit
+      - run: pnpm check:sdk:package
       - run: pnpm test:sqlite
       - run: pnpm test:filesystem
       - run: pnpm exec playwright install --with-deps chromium

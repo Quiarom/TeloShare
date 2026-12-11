@@ -5,7 +5,7 @@
 TeLoShare turns text, code, images, and small files into clean links. Keep a share public when speed matters, or gate it to a specific Solana wallet when access matters.
 
 [![CI](https://github.com/Quiarom/TeloShare/actions/workflows/ci.yml/badge.svg)](https://github.com/Quiarom/TeloShare/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-Apache--2.0-green.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-green.svg)](LICENSE)
 [![Built on Solana](https://img.shields.io/badge/Built%20on-Solana-9945FF)](https://solana.com)
 
 ![TeLoShare demo](docs/assets/demo.webp)
@@ -30,7 +30,8 @@ The product is intentionally not “blockchain-first”. Solana is used where it
 - Share receipt with sender, recipient, status, hash, and optional Solana transaction.
 - Server-side Solana wallet authentication with one-time signed challenges.
 - Rollback-safe file share creation if upload fails.
-- Local Supabase stack and live API smoke test for reproducible validation.
+- Simple SQLite/filesystem self-hosting, with Supabase retained as an optional managed adapter.
+- Live API and SDK smoke tests for reproducible validation.
 - Optional Anchor program proof on Solana devnet; the app still works off-chain if the program is not deployed.
 
 ## Product principles
@@ -46,9 +47,11 @@ The product is intentionally not “blockchain-first”. Solana is used where it
 ```text
 React/Vite client
   ├─ Server-side API routes: authentication, authorization, audit events
-  │    └─ Supabase Postgres + Storage through the service role
-  ├─ Wallet challenge/response: signed Solana message → short-lived HMAC session
-  ├─ Browser SHA-256: content fingerprint calculated before upload
+  │    ├─ DropStore metadata adapter: SQLite default or optional Supabase
+  │    └─ ObjectStore file adapter: filesystem default or optional Supabase Storage
+  ├─ Wallet challenge/response: signed Solana message → revocable HMAC session
+  ├─ Browser/SDK AES-GCM: content encrypted before upload; key stays in # fragment
+  ├─ Browser SHA-256: plaintext content fingerprint calculated before encryption
   └─ Solana devnet + Anchor program (optional): proof receipt for a drop
 ```
 
@@ -68,15 +71,13 @@ Frontend routes:
 
 ## Quickstart
 
-Requirements: Node.js 22+, pnpm, Docker, Supabase CLI. Phantom wallet is needed for the browser wallet flow.
+Requirements: Node.js 22+ and pnpm. Phantom wallet is needed for the browser wallet flow. Docker is optional for Compose; Supabase CLI is only needed when using the optional Supabase adapter.
 
 ```bash
 pnpm install
-supabase start
-supabase db reset
 cp .env.example .env
-# Fill SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from `supabase status`
 # Generate WALLET_SESSION_SECRET with at least 32 random characters
+# The example defaults to local SQLite metadata + filesystem object storage
 pnpm dev
 ```
 
@@ -90,11 +91,11 @@ pnpm test:smoke http://localhost:5173
 
 The smoke test uses an ephemeral Solana wallet and verifies challenge signing, session verification, text shares, wallet-gated file upload/download, unauthenticated access denial, sender listing, and deletion.
 
-For hosted Vercel/Supabase and Docker self-hosted deployments, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+For Docker self-hosted, Caddy HTTPS, and optional hosted Vercel/Supabase deployments, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## API and SDK
 
-The HTTP API is documented in [docs/API.md](docs/API.md). The OSS launch/open-core model is documented in [docs/OSS_LAUNCH.md](docs/OSS_LAUNCH.md), and the simple VPS/adapter migration target is in [docs/VPS_MIGRATION.md](docs/VPS_MIGRATION.md). An alpha TypeScript client lives in [`packages/sdk`](packages/sdk/README.md):
+The HTTP API is documented in [docs/API.md](docs/API.md). Releases and npm publication are documented in [docs/RELEASING.md](docs/RELEASING.md) and [CHANGELOG.md](CHANGELOG.md). The OSS launch/open-core model is documented in [docs/OSS_LAUNCH.md](docs/OSS_LAUNCH.md), and the simple VPS/adapter migration target is in [docs/VPS_MIGRATION.md](docs/VPS_MIGRATION.md). An alpha TypeScript client lives in [`packages/sdk`](packages/sdk/README.md):
 
 ```ts
 import { TeloShareClient } from '@teloshare/sdk';
