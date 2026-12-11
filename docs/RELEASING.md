@@ -30,7 +30,7 @@ Do not publish until the hosted/self-hosted smoke requirements in `docs/SDK_STAB
 The `Release SDK` workflow validates the package in dry-run mode by default. To publish:
 
 1. Add an npm automation token as the `NPM_TOKEN` GitHub Actions secret.
-2. Run `Release SDK` manually with `publish=true`.
+2. Run `Release SDK` manually from the release tag with `publish=true`; the workflow refuses branch-based publication and verifies that the tag matches `packages/sdk/package.json`.
 3. Verify install and types in a scratch consumer:
 
 ```bash
