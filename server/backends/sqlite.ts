@@ -143,9 +143,15 @@ export class SqliteDropStore implements DropStore {
   }
 
   async listExpiredDrops(beforeIso: string, limit: number): Promise<Drop[]> {
-    const rows = this.db.prepare('SELECT * FROM drops WHERE expires_at IS NOT NULL AND datetime(expires_at) <= datetime(?) ORDER BY datetime(expires_at) ASC LIMIT ?')
-      .all(beforeIso, limit);
-    return rows.map(rowToDrop);
+    const cutoff = Date.parse(beforeIso);
+    const rows = this.db.prepare('SELECT * FROM drops WHERE expires_at IS NOT NULL').all().map(rowToDrop);
+    return rows
+      .filter((drop) => {
+        const expiresAt = Date.parse(drop.expires_at ?? '');
+        return Number.isFinite(expiresAt) && expiresAt <= cutoff;
+      })
+      .sort((left, right) => Date.parse(left.expires_at ?? '') - Date.parse(right.expires_at ?? ''))
+      .slice(0, limit);
   }
 
   async deleteExpiredChallenges(beforeIso: string): Promise<void> {
