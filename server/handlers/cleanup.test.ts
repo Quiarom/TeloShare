@@ -52,7 +52,7 @@ test('cleanup endpoint requires a configured bearer secret and deletes expired m
     headers: { authorization: `Bearer ${secret}` },
   }));
   assert.equal(authorized.status, 200);
-  assert.deepEqual(await authorized.json(), { scanned: 1, deleted: 1, errors: 0 });
+  assert.deepEqual(await authorized.json(), { scanned: 1, deleted: 1, errors: 0, deferred: 0 });
   assert.equal(await store.getDrop(expired.id), null);
   await rm(root, { recursive: true, force: true });
 });

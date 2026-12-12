@@ -146,6 +146,8 @@ export class SupabaseDropStore implements DropStore {
 }
 
 export class SupabaseObjectStore implements ObjectStore {
+  readonly uploadUrlTtlSeconds = 2 * 60 * 60;
+
   async createUploadTarget(path: string): Promise<UploadTarget> {
     const { data, error } = await getSupabaseAdmin().storage.from(SUPABASE_STORAGE_BUCKET).createSignedUploadUrl(path);
     if (error || !data?.token || !data.signedUrl) throw new Error(error?.message ?? 'Failed to create signed upload URL');

@@ -5,6 +5,7 @@ export interface ExpiredDropCleanupResult {
   scanned: number;
   deleted: number;
   errors: number;
+  deferred: number;
 }
 
 const DEFAULT_BATCH_SIZE = 50;
@@ -16,11 +17,17 @@ export async function cleanupExpiredDrops(
   store: DropStore = getDropStore(),
   objectStore: ObjectStore = getObjectStore(),
 ): Promise<ExpiredDropCleanupResult> {
-  const expired = await store.listExpiredDrops(new Date().toISOString(), limit);
+  const now = Date.now();
+  const expired = await store.listExpiredDrops(new Date(now).toISOString(), limit);
+  const uploadGraceMs = objectStore.uploadUrlTtlSeconds * 1000;
+  const eligible = expired.filter((drop) => {
+    if (drop.content_type === 'text' || !drop.expires_at) return true;
+    return Date.parse(drop.expires_at) + uploadGraceMs <= now;
+  });
   let deleted = 0;
   let errors = 0;
 
-  for (const drop of expired) {
+  for (const drop of eligible) {
     try {
       if (drop.storage_path) await objectStore.deleteObject(drop.storage_path);
       await store.deleteDrop(drop.id);
@@ -37,7 +44,7 @@ export async function cleanupExpiredDrops(
     }
   }
 
-  return { scanned: expired.length, deleted, errors };
+  return { scanned: expired.length, deleted, errors, deferred: expired.length - eligible.length };
 }
 
 export function startExpiredDropCleanup(): void {

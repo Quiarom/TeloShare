@@ -70,6 +70,7 @@ export interface UploadTarget {
 }
 
 export interface ObjectStore {
+  readonly uploadUrlTtlSeconds: number;
   createUploadTarget(path: string, baseUrl?: string): Promise<UploadTarget>;
   createDownloadUrl(path: string, expiresInSeconds: number, baseUrl?: string): Promise<string | null>;
   deleteObject(path: string): Promise<void>;

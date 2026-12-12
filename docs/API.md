@@ -81,7 +81,7 @@ Browser and SDK clients encrypt content client-side by default. Text uses a `TSE
 - Other users receive `404` rather than resource metadata.
 - File bytes are exposed only through short-lived signed URLs minted by the server.
 - Email-gated shares are currently disabled end-to-end.
-- Expired shares are not readable; long-lived self-hosted deployments also schedule deletion, and `/api/cron/cleanup` is available when `CRON_SECRET` or `CLEANUP_CRON_SECRET` is configured.
+- Expired shares are not readable; long-lived self-hosted deployments also schedule deletion, and `/api/cron/cleanup` is available when `CRON_SECRET` or `CLEANUP_CRON_SECRET` is configured. File/image cleanup is deferred by the signed-upload lifetime to avoid orphaning late uploads.
 
 ## Errors
 

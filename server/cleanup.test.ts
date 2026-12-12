@@ -26,6 +26,7 @@ function dropInput(overrides: Record<string, unknown> = {}) {
 
 function objectStore(overrides: Partial<ObjectStore> = {}): ObjectStore {
   return {
+    uploadUrlTtlSeconds: 0,
     createUploadTarget: async () => ({ path: '', signedUrl: '' }),
     createDownloadUrl: async () => null,
     deleteObject: async () => undefined,
@@ -44,7 +45,7 @@ test('expired cleanup deletes objects and metadata only for expired drops', asyn
     deleteObject: async (path) => { deletedPaths.push(path); },
   }));
 
-  assert.deepEqual(result, { scanned: 1, deleted: 1, errors: 0 });
+  assert.deepEqual(result, { scanned: 1, deleted: 1, errors: 0, deferred: 0 });
   assert.deepEqual(deletedPaths, [expired.storage_path]);
   assert.equal(await store.getDrop(expired.id), null);
   assert.ok(await store.getDrop(future.id));
@@ -59,6 +60,26 @@ test('expired cleanup preserves metadata when object deletion fails', async () =
     deleteObject: async () => { throw new Error('storage unavailable'); },
   }));
 
-  assert.deepEqual(result, { scanned: 1, deleted: 0, errors: 1 });
+  assert.deepEqual(result, { scanned: 1, deleted: 0, errors: 1, deferred: 0 });
   assert.ok(await store.getDrop(expired.id));
+});
+
+test('file cleanup waits for the signed upload lifetime before deleting', async () => {
+  const store = new SqliteDropStore(':memory:');
+  const expired = await store.createDrop(dropInput({ expires_at: new Date(Date.now() - 1_000).toISOString() }));
+
+  const result = await cleanupExpiredDrops(10, store, objectStore({ uploadUrlTtlSeconds: 900 }));
+
+  assert.deepEqual(result, { scanned: 1, deleted: 0, errors: 0, deferred: 1 });
+  assert.ok(await store.getDrop(expired.id));
+});
+
+test('sqlite expiry scans preserve millisecond precision and legacy date formats', async () => {
+  const store = new SqliteDropStore(':memory:');
+  const precise = await store.createDrop(dropInput({ expires_at: '2024-01-01T00:00:00.900Z' }));
+  assert.equal((await store.listExpiredDrops('2024-01-01T00:00:00.100Z', 10)).length, 0);
+  assert.deepEqual((await store.listExpiredDrops('2024-01-01T00:00:00.900Z', 10)).map((drop) => drop.id), [precise.id]);
+
+  const legacy = await store.createDrop(dropInput({ expires_at: 'Mon, 01 Jan 2024 00:00:00 GMT' }));
+  assert.ok((await store.listExpiredDrops('2024-01-02T00:00:00.000Z', 10)).some((drop) => drop.id === legacy.id));
 });
