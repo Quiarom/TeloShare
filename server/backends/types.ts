@@ -45,7 +45,7 @@ export interface DropStore {
   updateDrop(id: string, patch: Partial<Drop>): Promise<Drop>;
   deleteDrop(id: string): Promise<void>;
   listDrops(column: 'sender_wallet' | 'recipient_wallet', walletAddress: string): Promise<Drop[]>;
-  listExpiredDrops(beforeIso: string, limit: number): Promise<Drop[]>;
+  listExpiredDrops(beforeIso: string, limit: number, contentTypes?: Drop['content_type'][]): Promise<Drop[]>;
 
   deleteExpiredChallenges(beforeIso: string): Promise<void>;
   countChallenges(ipHash: string, sinceIso: string): Promise<number>;

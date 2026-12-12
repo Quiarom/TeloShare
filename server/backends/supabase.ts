@@ -64,12 +64,14 @@ export class SupabaseDropStore implements DropStore {
     return (data as Drop[]) ?? [];
   }
 
-  async listExpiredDrops(beforeIso: string, limit: number): Promise<Drop[]> {
-    const { data, error } = await this.client()
+  async listExpiredDrops(beforeIso: string, limit: number, contentTypes?: Drop['content_type'][]): Promise<Drop[]> {
+    let query = this.client()
       .from('drops')
       .select('*')
       .not('expires_at', 'is', null)
-      .lte('expires_at', beforeIso)
+      .lte('expires_at', beforeIso);
+    if (contentTypes?.length) query = query.in('content_type', contentTypes);
+    const { data, error } = await query
       .order('expires_at', { ascending: true })
       .limit(limit);
     if (error) throw new Error(error.message);
