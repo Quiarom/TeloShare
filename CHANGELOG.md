@@ -2,6 +2,12 @@
 
 All notable changes to TeLoShare are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and pre-1.0 versions may include breaking changes.
 
+## [Unreleased]
+
+### Added
+
+- Automatic deletion of expired share files and metadata through the self-hosted scheduler or authenticated `/api/cron/cleanup` endpoint.
+
 ## [0.1.0-alpha.0] - 2026-12-11
 
 ### Added

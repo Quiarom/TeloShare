@@ -104,7 +104,7 @@ export async function handleCreateDrop(request: Request): Promise<Response> {
       file_name: input.content_type === 'text' ? null : sanitizeFileName(input.file_name ?? 'file'),
       file_size: input.content_type === 'text' ? null : input.file_size ?? null,
       status: 'active',
-      expires_at: input.expires_at ?? null,
+      expires_at: input.expires_at ? new Date(input.expires_at).toISOString() : null,
     });
 
     let upload;

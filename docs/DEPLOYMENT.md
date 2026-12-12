@@ -129,5 +129,7 @@ These scripts are only for the simple self-hosted adapter pair with `FILE_STORAG
 - Rotate `WALLET_SESSION_SECRET` to invalidate all existing wallet sessions.
 - Compose caps json-file logs at 10 MB per file with 3 rotated files per service.
 - Point uptime monitoring at `/api/health`; it verifies that the configured metadata store can answer a query, not just that the static frontend serves.
+- Long-lived Docker/self-hosted preview processes scan for expired drops every 15 minutes by default and delete both stored objects and metadata. File/image deletion waits one signed-upload lifetime after expiry (15 minutes for filesystem, 2 hours for Supabase) so an upload already signed before expiry cannot create an orphaned object. Tune with `EXPIRED_CLEANUP_INTERVAL_MS` or set it to `0` to disable the in-process scan.
+- For hosted/serverless deployments, set `CRON_SECRET` or `CLEANUP_CRON_SECRET` to a random 32+ character value and schedule a request to `/api/cron/cleanup` with `Authorization: Bearer <secret>`. Vercel Cron can use the standard `CRON_SECRET`; without a secret the endpoint returns 404.
 - Back up the `teloshare-data` volume with `scripts/backup-selfhost.sh` in SQLite/filesystem mode, or use provider backups for Postgres/Supabase/S3 adapters.
 - Current known production gaps are documented in `SECURITY.md`: metadata visibility, no malware scanning, and no distributed rate limiting across all endpoints.

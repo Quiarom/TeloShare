@@ -24,6 +24,8 @@ services:
       OBJECT_STORE_BACKEND: ${OBJECT_STORE_BACKEND:-supabase}
       SQLITE_DATABASE_PATH: /data/teloshare.db
       FILE_STORAGE_ROOT: ${FILE_STORAGE_ROOT:-/data/objects}
+      EXPIRED_CLEANUP_INTERVAL_MS: ${EXPIRED_CLEANUP_INTERVAL_MS:-900000}
+      CLEANUP_CRON_SECRET: ${CLEANUP_CRON_SECRET:-}
 
     extra_hosts:
       - "host.docker.internal:host-gateway"

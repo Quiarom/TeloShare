@@ -64,6 +64,7 @@ export class SqliteDropStore implements DropStore {
       );
       CREATE INDEX IF NOT EXISTS idx_drops_sender_created ON drops(sender_wallet, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_drops_recipient_created ON drops(recipient_wallet, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_drops_expires_at ON drops(expires_at);
 
       CREATE TABLE IF NOT EXISTS wallet_challenges (
         nonce TEXT PRIMARY KEY,
@@ -139,6 +140,34 @@ export class SqliteDropStore implements DropStore {
   async listDrops(column: 'sender_wallet' | 'recipient_wallet', walletAddress: string): Promise<Drop[]> {
     const rows = this.db.prepare(`SELECT * FROM drops WHERE ${column} = ? ORDER BY created_at DESC`).all(walletAddress);
     return rows.map(rowToDrop);
+  }
+
+  async listExpiredDrops(beforeIso: string, limit: number, contentTypes?: Drop['content_type'][]): Promise<Drop[]> {
+    const cutoff = Date.parse(beforeIso);
+    const typeFilter = contentTypes?.length ? ` AND content_type IN (${contentTypes.map(() => '?').join(',')})` : '';
+    const typeParams = contentTypes ?? [];
+    const normalizedRows = this.db.prepare(`SELECT * FROM drops
+      WHERE expires_at IS NOT NULL
+        AND julianday(expires_at) IS NOT NULL
+        AND julianday(expires_at) <= julianday(?)${typeFilter}
+      ORDER BY julianday(expires_at) ASC
+      LIMIT ?`).all(beforeIso, ...typeParams, limit).map(rowToDrop);
+
+    const legacyRows: Drop[] = [];
+    const legacyQuery = this.db.prepare(`SELECT * FROM drops
+      WHERE expires_at IS NOT NULL
+        AND julianday(expires_at) IS NULL${typeFilter}`);
+    for (const row of legacyQuery.iterate(...typeParams)) {
+      const drop = rowToDrop(row);
+      const expiresAt = Date.parse(drop.expires_at ?? '');
+      if (!Number.isFinite(expiresAt) || expiresAt > cutoff) continue;
+      legacyRows.push(drop);
+      if (legacyRows.length >= limit) break;
+    }
+
+    return [...normalizedRows, ...legacyRows]
+      .sort((left, right) => Date.parse(left.expires_at ?? '') - Date.parse(right.expires_at ?? ''))
+      .slice(0, limit);
   }
 
   async deleteExpiredChallenges(beforeIso: string): Promise<void> {

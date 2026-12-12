@@ -6,6 +6,7 @@ export type SecurityEventType =
   | 'auth_fail'
   | 'share_created'
   | 'share_deleted'
+  | 'share_expired'
   | 'share_opened'
   | 'share_read'
   | 'access_denied'
@@ -44,6 +45,7 @@ export interface DropStore {
   updateDrop(id: string, patch: Partial<Drop>): Promise<Drop>;
   deleteDrop(id: string): Promise<void>;
   listDrops(column: 'sender_wallet' | 'recipient_wallet', walletAddress: string): Promise<Drop[]>;
+  listExpiredDrops(beforeIso: string, limit: number, contentTypes?: Drop['content_type'][]): Promise<Drop[]>;
 
   deleteExpiredChallenges(beforeIso: string): Promise<void>;
   countChallenges(ipHash: string, sinceIso: string): Promise<number>;
@@ -68,6 +70,7 @@ export interface UploadTarget {
 }
 
 export interface ObjectStore {
+  readonly uploadUrlTtlSeconds: number;
   createUploadTarget(path: string, baseUrl?: string): Promise<UploadTarget>;
   createDownloadUrl(path: string, expiresInSeconds: number, baseUrl?: string): Promise<string | null>;
   deleteObject(path: string): Promise<void>;

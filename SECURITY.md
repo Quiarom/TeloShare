@@ -10,7 +10,8 @@ TeLoShare is an open-source MVP with server-side wallet authentication. It is no
 - Database access uses the Supabase service role only on the server.
 - Browser- and SDK-created content is encrypted by default with AES-GCM before upload; the key is carried only in the URL fragment (`#k=`) and is not sent to the API. Keys are cached in browser local storage so dashboard/receipt links remain usable on the same device.
 - Direct public access to the `drops` table and storage bucket is removed; file access is mediated with short-lived signed URLs.
-- Security events are recorded for authentication, share creation/read/open, proof updates, and denied access.
+- Security events are recorded for authentication, share creation/read/open/expiration, proof updates, and denied access.
+- Expired shares are blocked at authorization time and can be automatically deleted by the self-hosted cleanup scheduler or authenticated cron endpoint.
 
 ## Known limitations
 

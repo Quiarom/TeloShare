@@ -64,6 +64,20 @@ export class SupabaseDropStore implements DropStore {
     return (data as Drop[]) ?? [];
   }
 
+  async listExpiredDrops(beforeIso: string, limit: number, contentTypes?: Drop['content_type'][]): Promise<Drop[]> {
+    let query = this.client()
+      .from('drops')
+      .select('*')
+      .not('expires_at', 'is', null)
+      .lte('expires_at', beforeIso);
+    if (contentTypes?.length) query = query.in('content_type', contentTypes);
+    const { data, error } = await query
+      .order('expires_at', { ascending: true })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+    return (data as Drop[]) ?? [];
+  }
+
   async deleteExpiredChallenges(beforeIso: string): Promise<void> {
     await this.client().from('wallet_challenges').delete().lt('expires_at', beforeIso);
   }
@@ -134,6 +148,8 @@ export class SupabaseDropStore implements DropStore {
 }
 
 export class SupabaseObjectStore implements ObjectStore {
+  readonly uploadUrlTtlSeconds = 2 * 60 * 60;
+
   async createUploadTarget(path: string): Promise<UploadTarget> {
     const { data, error } = await getSupabaseAdmin().storage.from(SUPABASE_STORAGE_BUCKET).createSignedUploadUrl(path);
     if (error || !data?.token || !data.signedUrl) throw new Error(error?.message ?? 'Failed to create signed upload URL');

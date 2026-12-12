@@ -167,7 +167,7 @@ Browser and SDK shares use AES-GCM encryption by default with the key carried on
 - [ ] Code splitting and bundle optimization.
 - [x] E2E coverage in CI.
 - [x] Expiration enforcement in API authorization.
-- [ ] Automatic cleanup of expired content.
+- [x] Automatic cleanup of expired content.
 - [ ] ENS/SNS-style recipient identities.
 - [x] Public API documentation and alpha TypeScript SDK.
 - [ ] Stable SDK versioning and CLI.

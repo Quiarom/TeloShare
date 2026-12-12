@@ -59,9 +59,13 @@ function safeObjectPath(path: string): string {
   return resolved;
 }
 
+export const FILESYSTEM_UPLOAD_URL_TTL_SECONDS = 15 * 60;
+
 export class FilesystemObjectStore implements ObjectStore {
+  readonly uploadUrlTtlSeconds = FILESYSTEM_UPLOAD_URL_TTL_SECONDS;
+
   async createUploadTarget(path: string, baseUrl = ''): Promise<UploadTarget> {
-    const token = createToken(path, 'upload', 15 * 60);
+    const token = createToken(path, 'upload', this.uploadUrlTtlSeconds);
     return { path, token, signedUrl: `${baseUrl}/api/files/upload/${token}` };
   }
 

@@ -37,7 +37,8 @@
     "test:sdk:unit": "pnpm --filter @teloshare/sdk test",
     "test:sqlite": "node --import tsx --test server/backends/sqlite.test.ts",
     "test:filesystem": "node --import tsx --test server/backends/filesystem.test.ts",
-    "check:sdk:package": "node scripts/check-sdk-package.mjs"
+    "check:sdk:package": "node scripts/check-sdk-package.mjs",
+    "test:cleanup": "node --import tsx --test server/cleanup.test.ts server/handlers/cleanup.test.ts"
   },
   "dependencies": {
     "@coral-xyz/anchor": "0.32.0",
