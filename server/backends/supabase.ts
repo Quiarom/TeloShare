@@ -64,6 +64,18 @@ export class SupabaseDropStore implements DropStore {
     return (data as Drop[]) ?? [];
   }
 
+  async listExpiredDrops(beforeIso: string, limit: number): Promise<Drop[]> {
+    const { data, error } = await this.client()
+      .from('drops')
+      .select('*')
+      .not('expires_at', 'is', null)
+      .lte('expires_at', beforeIso)
+      .order('expires_at', { ascending: true })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+    return (data as Drop[]) ?? [];
+  }
+
   async deleteExpiredChallenges(beforeIso: string): Promise<void> {
     await this.client().from('wallet_challenges').delete().lt('expires_at', beforeIso);
   }

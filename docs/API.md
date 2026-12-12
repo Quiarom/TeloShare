@@ -32,6 +32,7 @@ Challenges are one-time, expire quickly, and are rate limited. Sessions expire a
 | `GET` | `/api/drops/inbox` | Yes | List shares addressed to the wallet |
 | `POST` | `/api/drops/:id/open` | Yes, recipient | Mark wallet-gated share opened |
 | `POST` | `/api/drops/:id/solana` | Yes, sender | Attach optional Solana proof transaction |
+| `GET/POST` | `/api/cron/cleanup` | Cron bearer secret | Delete expired share objects and metadata |
 
 ## Create text share
 
@@ -80,6 +81,7 @@ Browser and SDK clients encrypt content client-side by default. Text uses a `TSE
 - Other users receive `404` rather than resource metadata.
 - File bytes are exposed only through short-lived signed URLs minted by the server.
 - Email-gated shares are currently disabled end-to-end.
+- Expired shares are not readable; long-lived self-hosted deployments also schedule deletion, and `/api/cron/cleanup` is available when `CRON_SECRET` or `CLEANUP_CRON_SECRET` is configured.
 
 ## Errors
 

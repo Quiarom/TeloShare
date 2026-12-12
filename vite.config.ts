@@ -13,6 +13,8 @@ import {
 } from "./server/handlers/drops";
 import { handleFileDownload, handleFileUpload, isValidUploadToken } from "./server/backends/filesystem";
 import { handleHealth } from "./server/handlers/health";
+import { handleCleanupExpired } from "./server/handlers/cleanup";
+import { startExpiredDropCleanup } from "./server/cleanup";
 
 type ApiHandler = (request: Request) => Promise<Response>;
 
@@ -20,6 +22,7 @@ function apiHandlerFor(pathname: string, method: string): ApiHandler | null {
   const normalized = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
 
   if (method === "GET" && normalized === "/api/health") return handleHealth;
+  if ((method === "GET" || method === "POST") && normalized === "/api/cron/cleanup") return handleCleanupExpired;
   if (method === "POST" && normalized === "/api/auth/challenge") return handleAuthChallenge;
   if (method === "POST" && normalized === "/api/auth/verify") return handleAuthVerify;
   if (method === "POST" && normalized === "/api/auth/logout") return handleAuthLogout;
@@ -111,6 +114,7 @@ function localApiPlugin(): Plugin {
       addApiMiddleware(server);
     },
     configurePreviewServer(server) {
+      startExpiredDropCleanup();
       addApiMiddleware(server);
     },
   };

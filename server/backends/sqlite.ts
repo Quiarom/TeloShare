@@ -64,6 +64,7 @@ export class SqliteDropStore implements DropStore {
       );
       CREATE INDEX IF NOT EXISTS idx_drops_sender_created ON drops(sender_wallet, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_drops_recipient_created ON drops(recipient_wallet, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_drops_expires_at ON drops(expires_at);
 
       CREATE TABLE IF NOT EXISTS wallet_challenges (
         nonce TEXT PRIMARY KEY,
@@ -138,6 +139,12 @@ export class SqliteDropStore implements DropStore {
 
   async listDrops(column: 'sender_wallet' | 'recipient_wallet', walletAddress: string): Promise<Drop[]> {
     const rows = this.db.prepare(`SELECT * FROM drops WHERE ${column} = ? ORDER BY created_at DESC`).all(walletAddress);
+    return rows.map(rowToDrop);
+  }
+
+  async listExpiredDrops(beforeIso: string, limit: number): Promise<Drop[]> {
+    const rows = this.db.prepare('SELECT * FROM drops WHERE expires_at IS NOT NULL AND datetime(expires_at) <= datetime(?) ORDER BY datetime(expires_at) ASC LIMIT ?')
+      .all(beforeIso, limit);
     return rows.map(rowToDrop);
   }
 
