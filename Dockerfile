@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM public.ecr.aws/docker/library/node:22-alpine AS base
+FROM public.ecr.aws/docker/library/node:26-alpine AS base
 WORKDIR /app
 RUN apk add --no-cache python3 make g++ git linux-headers libusb-dev eudev-dev && corepack enable && corepack prepare pnpm@11.15.1 --activate
 
