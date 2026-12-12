@@ -45,7 +45,7 @@ test('expired cleanup deletes objects and metadata only for expired drops', asyn
     deleteObject: async (path) => { deletedPaths.push(path); },
   }));
 
-  assert.deepEqual(result, { scanned: 1, deleted: 1, errors: 0, deferred: 0 });
+  assert.deepEqual(result, { scanned: 1, deleted: 1, errors: 0 });
   assert.deepEqual(deletedPaths, [expired.storage_path]);
   assert.equal(await store.getDrop(expired.id), null);
   assert.ok(await store.getDrop(future.id));
@@ -60,7 +60,7 @@ test('expired cleanup preserves metadata when object deletion fails', async () =
     deleteObject: async () => { throw new Error('storage unavailable'); },
   }));
 
-  assert.deepEqual(result, { scanned: 1, deleted: 0, errors: 1, deferred: 0 });
+  assert.deepEqual(result, { scanned: 1, deleted: 0, errors: 1 });
   assert.ok(await store.getDrop(expired.id));
 });
 
@@ -70,7 +70,7 @@ test('file cleanup waits for the signed upload lifetime before deleting', async 
 
   const result = await cleanupExpiredDrops(10, store, objectStore({ uploadUrlTtlSeconds: 900 }));
 
-  assert.deepEqual(result, { scanned: 1, deleted: 0, errors: 0, deferred: 1 });
+  assert.deepEqual(result, { scanned: 0, deleted: 0, errors: 0 });
   assert.ok(await store.getDrop(expired.id));
 });
 
@@ -82,4 +82,20 @@ test('sqlite expiry scans preserve millisecond precision and legacy date formats
 
   const legacy = await store.createDrop(dropInput({ expires_at: 'Mon, 01 Jan 2024 00:00:00 GMT' }));
   assert.ok((await store.listExpiredDrops('2024-01-02T00:00:00.000Z', 10)).some((drop) => drop.id === legacy.id));
+});
+
+test('expired text cleanup is not blocked by files still in upload grace', async () => {
+  const store = new SqliteDropStore(':memory:');
+  const recentlyExpired = new Date(Date.now() - 1_000).toISOString();
+  const fileDrops = [];
+  for (let index = 0; index < 25; index += 1) {
+    fileDrops.push(await store.createDrop(dropInput({ content_type: 'file', storage_path: `file-${index}`, expires_at: recentlyExpired })));
+  }
+  const textDrop = await store.createDrop(dropInput({ content_type: 'text', storage_path: null, expires_at: recentlyExpired }));
+
+  const result = await cleanupExpiredDrops(50, store, objectStore({ uploadUrlTtlSeconds: 900 }));
+
+  assert.deepEqual(result, { scanned: 1, deleted: 1, errors: 0 });
+  assert.equal(await store.getDrop(textDrop.id), null);
+  for (const fileDrop of fileDrops) assert.ok(await store.getDrop(fileDrop.id));
 });

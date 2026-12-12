@@ -5,7 +5,6 @@ export interface ExpiredDropCleanupResult {
   scanned: number;
   deleted: number;
   errors: number;
-  deferred: number;
 }
 
 const DEFAULT_BATCH_SIZE = 50;
@@ -18,16 +17,18 @@ export async function cleanupExpiredDrops(
   objectStore: ObjectStore = getObjectStore(),
 ): Promise<ExpiredDropCleanupResult> {
   const now = Date.now();
-  const expired = await store.listExpiredDrops(new Date(now).toISOString(), limit);
-  const uploadGraceMs = objectStore.uploadUrlTtlSeconds * 1000;
-  const eligible = expired.filter((drop) => {
-    if (drop.content_type === 'text' || !drop.expires_at) return true;
-    return Date.parse(drop.expires_at) + uploadGraceMs <= now;
-  });
+  const uploadUrlLifetimeMs = objectStore.uploadUrlTtlSeconds * 1000;
+  const fileLimit = Math.max(1, Math.floor(limit / 2));
+  const textLimit = Math.max(1, limit - fileLimit);
+  const [textExpired, fileExpired] = await Promise.all([
+    store.listExpiredDrops(new Date(now).toISOString(), textLimit, ['text']),
+    store.listExpiredDrops(new Date(now - uploadUrlLifetimeMs).toISOString(), fileLimit, ['file', 'image']),
+  ]);
+  const expired = [...textExpired, ...fileExpired];
   let deleted = 0;
   let errors = 0;
 
-  for (const drop of eligible) {
+  for (const drop of expired) {
     try {
       if (drop.storage_path) await objectStore.deleteObject(drop.storage_path);
       await store.deleteDrop(drop.id);
@@ -44,7 +45,7 @@ export async function cleanupExpiredDrops(
     }
   }
 
-  return { scanned: expired.length, deleted, errors, deferred: expired.length - eligible.length };
+  return { scanned: expired.length, deleted, errors };
 }
 
 export function startExpiredDropCleanup(): void {
