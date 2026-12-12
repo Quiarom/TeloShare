@@ -29,6 +29,10 @@ updates:
       time: "06:00"
       timezone: America/Caracas
     open-pull-requests-limit: 3
+    groups:
+      github-actions:
+        patterns:
+          - "*"
 
   - package-ecosystem: docker
     directory: /
