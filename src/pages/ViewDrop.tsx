@@ -85,7 +85,7 @@ const ViewDrop = () => {
         setDecryptionError(null);
       })
       .catch(() => setDecryptionError('No se pudo descifrar este share con la clave del link.'));
-  }, [drop]);
+  }, [drop, dropId]);
 
   useEffect(() => {
     if (!drop || drop.content_type !== 'image' || !fileUrl) return;
@@ -112,7 +112,7 @@ const ViewDrop = () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [drop, fileUrl]);
+  }, [drop, dropId, fileUrl]);
 
   useEffect(() => {
     if (!drop || !publicKey || openedCalledRef.current) return;
@@ -141,7 +141,7 @@ const ViewDrop = () => {
     } finally {
       setDownloading(false);
     }
-  }, [drop, fileUrl]);
+  }, [drop, dropId, fileUrl]);
 
   const handleCopy = useCallback((text: string, key: string) => {
     navigator.clipboard.writeText(text);
