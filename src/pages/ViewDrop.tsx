@@ -186,7 +186,7 @@ const ViewDrop = () => {
           </p>
           <Link
             to="/"
-            className="mt-8 inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="mt-8 inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
           >
             Volver al inicio
           </Link>
@@ -214,7 +214,7 @@ const ViewDrop = () => {
           </p>
           <Link
             to="/"
-            className="mt-8 inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="mt-8 inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
           >
             Volver al inicio
           </Link>
@@ -239,7 +239,7 @@ const ViewDrop = () => {
           </p>
           <Link
             to="/"
-            className="mt-8 inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="mt-8 inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
           >
             Volver al inicio
           </Link>
@@ -273,10 +273,10 @@ const ViewDrop = () => {
               {new Date(drop.created_at).toLocaleDateString()}
             </p>
           </div>
-          <div className="flex flex-shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               to={`/receipt/${drop.id}`}
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
             >
               <Fingerprint className="h-4 w-4" />
               Ver detalles
@@ -284,7 +284,7 @@ const ViewDrop = () => {
             <button
               onClick={() => handleCopy(shareUrl, 'shareUrl')}
               aria-label="Copiar link"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
             >
               {copied === 'shareUrl' ? <Check className="h-4 w-4 text-accent" /> : <Link2 className="h-4 w-4" />}
               Copiar link
@@ -305,7 +305,7 @@ const ViewDrop = () => {
                 <button
                   onClick={() => handleCopy(decryptedText!, 'content')}
                   disabled={!decryptedText}
-                  className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-40 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {copied === 'content' ? <Check className="h-4 w-4 text-accent" /> : <Copy className="h-4 w-4" />}
                   {copied === 'content' ? 'Copiado' : 'Copiar texto'}
@@ -313,7 +313,7 @@ const ViewDrop = () => {
                 <button
                   onClick={handleVerify}
                   disabled={verifying}
-                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary ${
                     verified === true
                       ? 'bg-accent/10 text-accent'
                       : verified === false
@@ -345,7 +345,7 @@ const ViewDrop = () => {
                 </div>
               )}
               <div className="flex items-center gap-4 rounded-lg border border-border/50 bg-secondary/20 p-4">
-                <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   {drop.content_type === 'image' ? <Image className="h-6 w-6" /> : <File className="h-6 w-6" />}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -357,7 +357,7 @@ const ViewDrop = () => {
                 <button
                   onClick={handleDownload}
                   disabled={!drop.storage_path || downloading}
-                  className="inline-flex h-10 flex-shrink-0 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                   Descargar
@@ -403,7 +403,7 @@ const ViewDrop = () => {
                 <button
                   onClick={() => handleCopy(drop.sender_wallet, 'sender')}
                   aria-label="Copiar dirección del remitente"
-                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {copied === 'sender' ? <Check className="h-4 w-4 text-accent" /> : <Copy className="h-4 w-4" />}
                 </button>
@@ -417,7 +417,7 @@ const ViewDrop = () => {
                 <button
                   onClick={() => handleCopy(drop.content_hash, 'hash')}
                   aria-label="Copiar huella del contenido"
-                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {copied === 'hash' ? <Check className="h-4 w-4 text-accent" /> : <Copy className="h-4 w-4" />}
                 </button>
@@ -457,7 +457,7 @@ const ViewDrop = () => {
                   href={`https://explorer.solana.com/tx/${drop.solana_tx}?cluster=devnet`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm text-primary transition-colors hover:text-primary/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  className="inline-flex items-center gap-1.5 text-sm text-primary transition-colors hover:text-primary/80 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   Ver en explorador
                   <ExternalLink className="h-3.5 w-3.5" />

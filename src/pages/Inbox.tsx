@@ -200,7 +200,7 @@ const Inbox = () => {
                   className="group rounded-xl border border-border/50 bg-card/40 p-4 transition-all hover:border-border hover:bg-card/60 sm:p-5"
                 >
                   <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
                       {getTypeIcon(drop.content_type)}
                     </div>
 
@@ -227,7 +227,7 @@ const Inbox = () => {
                           </div>
                         </div>
 
-                        <div className="hidden flex-shrink-0 items-center gap-1.5 sm:flex">
+                        <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
                           <Link
                             to={`/receipt/${drop.id}`}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"
