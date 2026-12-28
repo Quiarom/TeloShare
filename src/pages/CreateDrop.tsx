@@ -282,7 +282,7 @@ const CreateDrop = () => {
                 <button
                   onClick={() => handleCopy(shareUrl)}
                   aria-label="Copiar link"
-                  className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/40 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/40 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {copied ? <Check className="h-4 w-4 text-accent" /> : <Copy className="h-4 w-4" />}
                 </button>
@@ -319,8 +319,8 @@ const CreateDrop = () => {
             {createdDrop.access_mode !== 'public' && (
               <div className="flex items-start gap-3 rounded-lg border border-border bg-secondary/20 px-4 py-3">
                 {createdDrop.access_mode === 'wallet'
-                  ? <Lock className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground" />
-                  : <Mail className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground" />}
+                  ? <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                  : <Mail className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
                 <p className="text-sm text-muted-foreground">
                   {createdDrop.access_mode === 'wallet'
                     ? `Bloqueado para la wallet: ${createdDrop.recipient_wallet?.slice(0, 8)}...${createdDrop.recipient_wallet?.slice(-6)}`
@@ -332,7 +332,7 @@ const CreateDrop = () => {
             {/* Solana proof status */}
             {proofTx ? (
               <div className="flex items-start gap-3 rounded-lg border border-accent/20 bg-accent/5 px-4 py-3">
-                <Shield className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent" />
+                <Shield className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                 <p className="text-sm text-accent">
                   Prueba registrada en Solana.{' '}
                   <a
@@ -359,14 +359,14 @@ const CreateDrop = () => {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <button
               onClick={() => handleCopy(shareUrl)}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
             >
               <Link2 className="h-4 w-4" />
               {copied ? '¡Copiado!' : 'Copiar link'}
             </button>
             <button
               onClick={handleReset}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-base font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-base font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
             >
               Crear otro share
             </button>
@@ -402,7 +402,7 @@ const CreateDrop = () => {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ej. Entrega final del proyecto"
-              className="w-full rounded-lg border border-border bg-card/60 px-4 py-3 text-base text-foreground placeholder:text-muted-foreground/50 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-lg border border-border bg-card/60 px-4 py-3 text-base text-foreground placeholder:text-muted-foreground/50 transition-colors focus:border-primary/50 focus:outline-hidden focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -412,7 +412,7 @@ const CreateDrop = () => {
             <div className="flex rounded-lg border border-border bg-card/50 p-1">
               <button
                 onClick={() => { setMode('text'); setFile(null); setHashPreview(null); setError(null); }}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                className={`flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary ${
                   mode === 'text' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -421,7 +421,7 @@ const CreateDrop = () => {
               </button>
               <button
                 onClick={() => { setMode('file'); setTextContent(''); setHashPreview(null); setError(null); }}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                className={`flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary ${
                   mode === 'file' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -443,7 +443,7 @@ const CreateDrop = () => {
                 onChange={(e) => { setTextContent(e.target.value); setHashPreview(null); setError(null); }}
                 placeholder="Pegá tu texto, código o nota acá..."
                 rows={10}
-                className="w-full resize-none rounded-lg border border-border bg-card/60 px-4 py-3 font-mono text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/50 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full resize-none rounded-lg border border-border bg-card/60 px-4 py-3 font-mono text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/50 transition-colors focus:border-primary/50 focus:outline-hidden focus:ring-2 focus:ring-primary/20"
               />
               <div className="mt-2 flex items-center justify-between">
                 <span className="text-sm text-muted-foreground/60">
@@ -453,7 +453,7 @@ const CreateDrop = () => {
                   <button
                     onClick={handlePreviewHash}
                     disabled={isHashing}
-                    className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     {isHashing
                       ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -475,7 +475,7 @@ const CreateDrop = () => {
               {file ? (
                 <div className="rounded-lg border border-border bg-card/60 p-4">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                       {getFileIcon(file.name)}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -485,7 +485,7 @@ const CreateDrop = () => {
                     <button
                       onClick={() => { setFile(null); setHashPreview(null); }}
                       aria-label="Quitar archivo"
-                      className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -533,7 +533,7 @@ const CreateDrop = () => {
                 <button
                   key={id}
                   onClick={() => { setAccessMode(id); setRecipientValue(''); }}
-                  className={`flex flex-col items-center gap-1.5 rounded-md px-2 py-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                  className={`flex flex-col items-center gap-1.5 rounded-md px-2 py-3 text-sm font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary ${
                     accessMode === id ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -553,7 +553,7 @@ const CreateDrop = () => {
                   value={recipientValue}
                   onChange={(e) => setRecipientValue(e.target.value)}
                   placeholder="Ej. 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"
-                  className="w-full rounded-lg border border-border bg-card/60 px-4 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground/40 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full rounded-lg border border-border bg-card/60 px-4 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground/40 transition-colors focus:border-primary/50 focus:outline-hidden focus:ring-2 focus:ring-primary/20"
                   aria-label="Dirección de wallet destinataria"
                 />
               </div>
@@ -573,7 +573,7 @@ const CreateDrop = () => {
                 <button
                   key={opt.value}
                   onClick={() => setExpiration(opt.value)}
-                  className={`rounded-md px-3 py-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                  className={`rounded-md px-3 py-3 text-sm font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary ${
                     expiration === opt.value ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -586,7 +586,7 @@ const CreateDrop = () => {
           {/* Error */}
           {error && (
             <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3">
-              <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
               <p className="text-sm text-destructive">{error}</p>
             </div>
           )}
@@ -600,7 +600,7 @@ const CreateDrop = () => {
           {!connected ? (
             <button
               onClick={() => setVisible(true)}
-              className="w-full rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="w-full rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
             >
               Conectar wallet para crear
             </button>
@@ -608,7 +608,7 @@ const CreateDrop = () => {
             <button
               onClick={handleSubmit}
               disabled={!hasContent || isSubmitting}
-              className="w-full rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="w-full rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
             >
               {isSubmitting ? (
                 <span className="inline-flex items-center justify-center gap-2">

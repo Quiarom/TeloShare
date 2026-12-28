@@ -52,7 +52,7 @@ const CreateShareDemo = memo(function CreateShareDemo() {
           <Code className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
           <span className="text-xs font-medium text-muted-foreground">Contenido</span>
         </div>
-        <pre className="min-h-[88px] whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-foreground/90">
+        <pre className="min-h-[88px] whitespace-pre-wrap wrap-break-word font-mono text-[13px] leading-relaxed text-foreground/90">
           {DEMO_SNIPPET.slice(0, chars)}
           {chars < DEMO_SNIPPET.length && <span className="animate-pulse opacity-70">▌</span>}
         </pre>
@@ -212,7 +212,7 @@ const DetailsDemo = memo(function DetailsDemo() {
         </div>
       </div>
       <div className="flex items-start gap-2 rounded-xl border border-border bg-secondary/40 px-4 py-3">
-        <Shield className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-accent" aria-hidden="true" />
+        <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
         <p className="text-xs leading-5 text-muted-foreground">La prueba en Solana aparece solo cuando está disponible. El valor principal sigue siendo el link con acceso.</p>
       </div>
     </div>

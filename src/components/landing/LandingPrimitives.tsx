@@ -74,12 +74,12 @@ export function SharePreviewCard() {
       <div className="border-t border-border bg-secondary/40 px-6 py-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <Link2 className="h-3.5 w-3.5 flex-shrink-0 text-primary" aria-hidden="true" />
+            <Link2 className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
             <span className="truncate font-mono text-xs text-foreground/80">
               te-lo-share.app/s/xK9m2p
             </span>
           </div>
-          <Lock className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
+          <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </div>
       </div>
     </motion.div>

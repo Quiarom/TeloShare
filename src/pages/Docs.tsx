@@ -152,7 +152,7 @@ function MiniDemo() {
               <div className="rounded-xl border border-accent/30 bg-accent/5 px-4 py-4">
                 <div className="flex items-center justify-between gap-3">
                   <span className="truncate font-mono text-sm text-foreground/90">{DEMO_URL}</span>
-                  {copied ? <Check className="h-4 w-4 flex-shrink-0 text-accent" /> : <Copy className="h-4 w-4 flex-shrink-0 text-muted-foreground" />}
+                  {copied ? <Check className="h-4 w-4 shrink-0 text-accent" /> : <Copy className="h-4 w-4 shrink-0 text-muted-foreground" />}
                 </div>
               </div>
               <p className="mt-3 text-xs leading-5 text-muted-foreground">Mandalo por donde quieras. El acceso ya está configurado.</p>

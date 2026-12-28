@@ -211,7 +211,7 @@ const Dashboard = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar shares..."
-              className="w-full rounded-xl border border-border bg-card/50 py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-colors"
+              className="w-full rounded-xl border border-border bg-card/50 py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary/50 focus:outline-hidden focus:ring-1 focus:ring-primary/30 transition-colors"
               aria-label="Buscar shares"
             />
           </div>
@@ -252,7 +252,7 @@ const Dashboard = () => {
                 >
                   <div className="flex items-start gap-4">
                     {/* Icon */}
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
                       {getTypeIcon(drop.content_type, drop.title)}
                     </div>
 
@@ -288,7 +288,7 @@ const Dashboard = () => {
                           </div>
                         </div>
 
-                        <div className="hidden flex-shrink-0 items-center gap-1.5 sm:flex">
+                        <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
                           <Link
                             to={`/receipt/${drop.id}`}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-secondary hover:text-foreground"

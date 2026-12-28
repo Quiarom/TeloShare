@@ -21,7 +21,7 @@ type RowProps = { label: string; children: ReactNode };
 function Row({ label, children }: RowProps) {
   return (
     <div className="flex items-start justify-between gap-8 px-6 py-4">
-      <span className="flex-shrink-0 text-sm text-muted-foreground">{label}</span>
+      <span className="shrink-0 text-sm text-muted-foreground">{label}</span>
       <div className="text-right">{children}</div>
     </div>
   );
@@ -97,7 +97,7 @@ const Receipt = () => {
           </p>
           <Link
             to="/dashboard"
-            className="mt-8 inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="mt-8 inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
           >
             Volver al inicio
           </Link>
@@ -120,13 +120,13 @@ const Receipt = () => {
         {/* Solana proof status */}
         {drop.solana_tx ? (
           <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-accent/20 bg-accent/5 px-4 py-3">
-            <Shield className="h-4 w-4 flex-shrink-0 text-accent" />
+            <Shield className="h-4 w-4 shrink-0 text-accent" />
             <span className="text-sm text-accent">Prueba registrada en Solana.</span>
             <a
               href={`https://explorer.solana.com/tx/${drop.solana_tx}?cluster=devnet`}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-auto inline-flex items-center gap-1.5 text-sm text-accent underline hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="ml-auto inline-flex items-center gap-1.5 text-sm text-accent underline hover:opacity-80 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
             >
               Ver en explorador
               <ExternalLink className="h-3.5 w-3.5" />
@@ -223,7 +223,7 @@ const Receipt = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Ver transacción en Solana Explorer"
-                  className="mt-1 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   <ExternalLink className="h-4 w-4" />
                 </a>
@@ -241,21 +241,21 @@ const Receipt = () => {
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <button
             onClick={handleCopyProof}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
           >
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {copied ? 'Copiado' : 'Copiar detalles'}
           </button>
           <Link
             to={shareUrlWithKey(drop.id).replace(window.location.origin, '')}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-base font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-base font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
           >
             <ArrowLeft className="h-4 w-4" />
             Volver al share
           </Link>
           <Link
             to="/dashboard"
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-base font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-base font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary"
           >
             Mis shares
           </Link>
